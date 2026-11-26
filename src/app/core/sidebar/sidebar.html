@@ -90,8 +90,16 @@
       </div>
     </div>
 
-    <button class="logout-btn" (click)="logout()" title="Sair">
-      <mat-icon>logout</mat-icon>
-    </button>
+    <div class="user-actions">
+      <button class="theme-btn" type="button" (click)="themeToggle.emit()"
+        [attr.aria-label]="isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'"
+        [attr.title]="isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'">
+        <mat-icon>{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+
+      <button class="logout-btn" (click)="logout()" title="Sair">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
   </div>
 </div>

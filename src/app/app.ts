@@ -21,6 +21,23 @@ export class App implements OnInit {
   sidebarCollapsed = signal(false);
   sidebarOpen = signal(false);
   isLoginPage = signal(true);
+  isDarkMode = signal(localStorage.getItem('dlara-theme') === 'dark');
+
+  constructor() {
+    this.applyTheme(this.isDarkMode());
+  }
+
+  toggleTheme() {
+    const dark = !this.isDarkMode();
+    this.isDarkMode.set(dark);
+    localStorage.setItem('dlara-theme', dark ? 'dark' : 'light');
+    this.applyTheme(dark);
+  }
+
+  private applyTheme(dark: boolean) {
+    document.documentElement.classList.toggle('dark-theme', dark);
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  }
 
 ngOnInit() {
   // Verifica a URL atual imediatamente (para o carregamento inicial)

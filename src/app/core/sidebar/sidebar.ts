@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Output, signal, OnInit, inject, computed } from '@angular/core';
+import { Component, EventEmitter, HostListener, Output, Input, signal, OnInit, inject, computed } from '@angular/core';
 import { RouterLinkActive, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/service/auth.service';
@@ -22,9 +22,11 @@ export class Sidebar implements OnInit {
 
   collapsed = signal(false);
   open = signal(false);
+  @Input() isDarkMode = false;
 
   @Output() collapsedChange = new EventEmitter<boolean>();
   @Output() openChange = new EventEmitter<boolean>();
+  @Output() themeToggle = new EventEmitter<void>();
 
   isMobileScreen = signal(window.innerWidth <= 768);
 

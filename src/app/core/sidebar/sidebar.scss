@@ -247,6 +247,7 @@
   }
 }
 
+.theme-btn,
 .logout-btn {
   display: grid;
   width: 34px;
@@ -256,10 +257,30 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #94a3b8;
+  color: var(--app-text-muted);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
+}
 
+.user-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.theme-btn {
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+
+  &:hover {
+    background: var(--app-card-background);
+    color: var(--app-text);
+  }
+}
+
+.logout-btn {
   &:hover {
     background: #fef2f2;
     color: #dc2626;
@@ -295,6 +316,18 @@
     justify-content: center;
     gap: 6px;
     padding: 10px 6px;
+  }
+
+  .user-actions {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .theme-btn,
+  .logout-btn {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
 
   .user-info-group {

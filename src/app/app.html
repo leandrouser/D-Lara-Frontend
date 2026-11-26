@@ -19,6 +19,8 @@
 
     <app-sidebar
       #sidebar
+      [isDarkMode]="isDarkMode()"
+      (themeToggle)="toggleTheme()"
       (collapsedChange)="onSidebarCollapsedChange($event)"
       (openChange)="onSidebarOpenChange($event)"
     ></app-sidebar>
