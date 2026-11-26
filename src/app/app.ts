@@ -22,9 +22,11 @@ export class App implements OnInit {
   sidebarOpen = signal(false);
   isLoginPage = signal(true);
   isDarkMode = signal(localStorage.getItem('dlara-theme') === 'dark');
+  themePalette = signal(localStorage.getItem('dlara-palette') || 'dlara');
 
   constructor() {
     this.applyTheme(this.isDarkMode());
+    this.applyPalette(this.themePalette());
   }
 
   toggleTheme() {
@@ -34,9 +36,20 @@ export class App implements OnInit {
     this.applyTheme(dark);
   }
 
+  setThemePalette(palette: string) {
+    const selectedPalette = palette === 'classic' ? 'classic' : 'dlara';
+    this.themePalette.set(selectedPalette);
+    localStorage.setItem('dlara-palette', selectedPalette);
+    this.applyPalette(selectedPalette);
+  }
+
   private applyTheme(dark: boolean) {
     document.documentElement.classList.toggle('dark-theme', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  }
+
+  private applyPalette(palette: string) {
+    document.documentElement.dataset['themePalette'] = palette;
   }
 
 ngOnInit() {

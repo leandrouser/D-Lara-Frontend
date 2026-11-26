@@ -74,6 +74,48 @@ html.dark-theme {
   --mat-sys-outline: #52525b;
 }
 
+html[data-theme-palette='dlara'] {
+  --app-primary: #781216;
+  --app-primary-hover: #5d0d11;
+  --app-primary-foreground: #781216;
+  --app-primary-soft: #f3e4e2;
+  --app-primary-border: #d6aaa6;
+  --app-brand-gold: #b89452;
+  --app-text: #2d2422;
+  --app-text-muted: #766967;
+  --app-border: #e4dacd;
+  --app-surface: #fffdfa;
+  --app-background: #f7f4ed;
+  --app-shadow: 0 1px 2px rgb(67 42 31 / 6%), 0 4px 14px rgb(67 42 31 / 5%);
+  --app-card-background: #fffcf6;
+  --app-card-border: #e6ddd0;
+  --mat-sys-primary: #781216;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #f3e4e2;
+  --mat-sys-on-primary-container: #4a0c10;
+}
+
+html.dark-theme[data-theme-palette='dlara'] {
+  --app-primary: #9f343b;
+  --app-primary-hover: #b84c54;
+  --app-primary-foreground: #e4a6a1;
+  --app-primary-soft: #3b2023;
+  --app-primary-border: #70484a;
+  --app-brand-gold: #d8bb7f;
+  --app-text: #f1e8e4;
+  --app-text-muted: #b9aaa6;
+  --app-border: #493a39;
+  --app-surface: #211b1b;
+  --app-background: #151111;
+  --app-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 22%);
+  --app-card-background: #211b1b;
+  --app-card-border: #403332;
+  --mat-sys-primary: #e4a6a1;
+  --mat-sys-on-primary: #4a0c10;
+  --mat-sys-primary-container: #5b2024;
+  --mat-sys-on-primary-container: #f8dedd;
+}
+
 html.dark-theme body,
 html.dark-theme .mat-mdc-dialog-container,
 html.dark-theme .mat-mdc-menu-panel,
@@ -1972,4 +2014,233 @@ html.dark-theme .db-wrap .db-pg--active {
 html.dark-theme .db-wrap .db-pg-dots,
 html.dark-theme .db-wrap .db-pager__info {
   color: #c4c4cc !important;
+}
+
+html[data-theme-palette='dlara'] :is(
+  .btn-primary,
+  .tr-btn--primary,
+  .pdv-btn-add,
+  .pdv-btn-checkout,
+  button[mat-raised-button][color='primary'],
+  .fiscal-page button[type='submit']
+) {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] :is(
+  .btn-primary:hover,
+  .tr-btn--primary:hover,
+  .pdv-btn-add:hover:not(:disabled),
+  .pdv-btn-checkout:hover:not(:disabled),
+  button[mat-raised-button][color='primary']:hover:not(:disabled),
+  .fiscal-page button[type='submit']:hover:not(:disabled)
+) {
+  background: var(--app-primary-hover) !important;
+  border-color: var(--app-primary-hover) !important;
+}
+
+html[data-theme-palette='dlara'] :is(
+  .sh-filter-btn--active,
+  .fd-filter-btn--active,
+  .filter-tab.active,
+  .filter-buttons button.active,
+  .pagination-btn.active,
+  .sh-pg--active,
+  .fd-pg--active,
+  .db-pg--active,
+  .pdv-pg--active,
+  .tab-btn.active
+) {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] :is(
+  .page-header h1 mat-icon,
+  .db-title mat-icon,
+  .sh-title mat-icon,
+  .fd-title mat-icon,
+  .tr-title mat-icon,
+  .db-card__title mat-icon,
+  .search-icon,
+  .pdv-cart-head__title mat-icon,
+  .brand-mark
+) {
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .brand-mark {
+  background: var(--app-primary-soft) !important;
+  border: 1px solid var(--app-primary-border);
+}
+
+html[data-theme-palette='dlara'] app-sidebar .sidebar-nav li.active {
+  background: var(--app-primary-soft) !important;
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] app-sidebar .sidebar-nav li.active .icon {
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] :is(
+  .sh-search__input:focus,
+  .fd-search__input:focus,
+  .tr-input:focus,
+  .table-input:focus,
+  .search-box:focus-within,
+  .input-box:focus-within,
+  .pdv-search-bar:focus-within,
+  .pdv-modal input:focus
+) {
+  border-color: var(--app-primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary) 18%, transparent) !important;
+}
+
+html[data-theme-palette='dlara'] :is(button, a, input, select, textarea):focus-visible {
+  outline-color: color-mix(in srgb, var(--app-primary) 35%, transparent) !important;
+}
+
+html[data-theme-palette='dlara'] body,
+html[data-theme-palette='dlara'] .layout,
+html[data-theme-palette='dlara'] :is(
+  .db-wrap, .sh-wrap, .fd-wrap, .tr-wrap, .pdv-wrap, .products-container,
+  .cash-container, .audit-container, .fiscal-page, .users-container,
+  .login-container
+) {
+  background: var(--app-background) !important;
+  color: var(--app-text);
+}
+
+html[data-theme-palette='dlara'] :is(
+  .db-card, .sh-filters, .sh-table-card, .fd-filters, .fd-table-card,
+  .tr-wizard, .tr-panel, .pdv-right, .pdv-prod-search, .pdv-grid-area,
+  .pdv-search-bar, .pdv-cart-item, .pdv-modal, .filter-box, .toolbar,
+  .search-filters, .table-container, .table-card, .panel, .filter-bar,
+  .login-card, .cash-container .action-bar, .cash-container .table-section,
+  .cash-container .movement-form
+) {
+  background-color: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+}
+
+html.dark-theme[data-theme-palette='dlara'] app-sidebar .sidebar-nav li.active {
+  background: #3b2023 !important;
+}
+
+html.dark-theme[data-theme-palette='dlara'] .theme-btn:hover,
+html.dark-theme[data-theme-palette='dlara'] .palette-btn:hover {
+  color: #f0c2bc !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .avatar {
+  background: var(--app-primary-soft) !important;
+  border-color: var(--app-primary-border) !important;
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .badge:not(.admin) {
+  background: var(--app-primary-soft) !important;
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .modal-header h2 mat-icon {
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .mat-mdc-form-field {
+  --mdc-outlined-text-field-outline-color: var(--app-border);
+  --mdc-outlined-text-field-hover-outline-color: var(--app-primary-border);
+  --mdc-outlined-text-field-focus-outline-color: var(--app-primary);
+  --mdc-outlined-text-field-focus-label-text-color: var(--app-primary-foreground);
+}
+
+html[data-theme-palette='dlara'] .pdv-cat-tabs button.pdv-cat-tabs__btn--active,
+html[data-theme-palette='dlara'] .pdv-search-bar__add {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .pdv-cat-tabs button.pdv-cat-tabs__btn--active:hover,
+html[data-theme-palette='dlara'] .pdv-search-bar__add:hover {
+  background: var(--app-primary-hover) !important;
+  border-color: var(--app-primary-hover) !important;
+}
+
+html[data-theme-palette='dlara'] .db-chart .db-bar__fill {
+  background: var(--app-primary-soft) !important;
+}
+
+html[data-theme-palette='dlara'] .db-chart .db-bar__fill.db-bar__fill--active {
+  background: var(--app-primary) !important;
+}
+
+html[data-theme-palette='dlara'] .tr-steps .tr-step__circle {
+  border-color: var(--app-primary) !important;
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .tr-steps .tr-step--active .tr-step__circle,
+html[data-theme-palette='dlara'] .tr-steps .tr-step--done .tr-step__circle {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .tr-steps .tr-step__line--active {
+  background: var(--app-primary) !important;
+}
+
+html[data-theme-palette='dlara'] .content-adjustable .btn-new-sale {
+  background: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .content-adjustable .btn-new-sale:hover {
+  background: var(--app-primary-hover) !important;
+}
+
+html[data-theme-palette='dlara'] .content-adjustable .pagination .page-buttons button {
+  border-color: var(--app-primary-border) !important;
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .content-adjustable .pagination .page-buttons button:hover:not(:disabled) {
+  background: var(--app-primary-soft) !important;
+}
+
+html[data-theme-palette='dlara'] .content-adjustable .pagination .page-buttons button.active {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .embroidery-page .view-toggle .vt-btn {
+  color: var(--app-primary-foreground) !important;
+}
+
+html[data-theme-palette='dlara'] .embroidery-page .view-toggle .vt-btn:hover:not(.active) {
+  background: var(--app-primary-soft) !important;
+}
+
+html[data-theme-palette='dlara'] .embroidery-page .view-toggle .vt-btn.active {
+  background: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .page-header button[mat-raised-button],
+html[data-theme-palette='dlara'] .users-container .modal-footer button[mat-raised-button] {
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: #fff !important;
+}
+
+html[data-theme-palette='dlara'] .users-container .page-header button[mat-raised-button]:hover,
+html[data-theme-palette='dlara'] .users-container .modal-footer button[mat-raised-button]:hover:not(:disabled) {
+  background: var(--app-primary-hover) !important;
+  border-color: var(--app-primary-hover) !important;
 }

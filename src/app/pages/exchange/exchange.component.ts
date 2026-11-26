@@ -346,7 +346,7 @@ export class ExchangeComponent implements OnInit {
     this.loadingPaymentMethods.set(true);
     this.paymentMethodsError.set('');
 
-    this.paymentService.listActiveMethods(['A_PRAZO', 'FIADO']).subscribe({
+    this.paymentService.listActiveMethods().subscribe({
       next: (methods) => {
         this.paymentMethods.set(methods);
         const dinheiro = methods.find(m => m.code === 'DINHEIRO');

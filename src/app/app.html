@@ -20,7 +20,9 @@
     <app-sidebar
       #sidebar
       [isDarkMode]="isDarkMode()"
+      [themePalette]="themePalette()"
       (themeToggle)="toggleTheme()"
+      (themePaletteChange)="setThemePalette($event)"
       (collapsedChange)="onSidebarCollapsedChange($event)"
       (openChange)="onSidebarOpenChange($event)"
     ></app-sidebar>

@@ -23,10 +23,13 @@ export class Sidebar implements OnInit {
   collapsed = signal(false);
   open = signal(false);
   @Input() isDarkMode = false;
+  @Input() themePalette = 'dlara';
+  paletteMenuOpen = signal(false);
 
   @Output() collapsedChange = new EventEmitter<boolean>();
   @Output() openChange = new EventEmitter<boolean>();
   @Output() themeToggle = new EventEmitter<void>();
+  @Output() themePaletteChange = new EventEmitter<string>();
 
   isMobileScreen = signal(window.innerWidth <= 768);
 
@@ -57,6 +60,19 @@ export class Sidebar implements OnInit {
     const state = !this.open();
     this.open.set(state);
     this.openChange.emit(state);
+  }
+
+  togglePaletteMenu() {
+    if (this.collapsed()) {
+      this.collapsed.set(false);
+      this.collapsedChange.emit(false);
+    }
+    this.paletteMenuOpen.update(open => !open);
+  }
+
+  selectPalette(palette: string) {
+    this.themePaletteChange.emit(palette);
+    this.paletteMenuOpen.set(false);
   }
 
   ngOnInit() {

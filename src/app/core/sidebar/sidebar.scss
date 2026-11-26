@@ -270,6 +270,98 @@
   gap: 4px;
 }
 
+.palette-picker {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.palette-btn {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--app-card-background);
+    color: var(--app-text);
+  }
+}
+
+.palette-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1300;
+  width: 190px;
+  padding: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  box-shadow: var(--app-shadow);
+}
+
+.palette-menu-title {
+  display: block;
+  padding: 5px 8px 8px;
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.palette-option {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &.selected {
+    background: var(--app-card-background);
+  }
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: var(--app-primary);
+    font-size: 16px;
+  }
+}
+
+.palette-swatch {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: 50%;
+}
+
+.palette-swatch--dlara {
+  background: linear-gradient(135deg, #781216 0 55%, #c4a46a 55%);
+}
+
+.palette-swatch--classic {
+  background: linear-gradient(135deg, #2563eb 0 55%, #60a5fa 55%);
+}
+
 .theme-btn {
   border: 1px solid var(--app-border);
   border-radius: 8px;
@@ -323,6 +415,7 @@
     gap: 2px;
   }
 
+  .palette-btn,
   .theme-btn,
   .logout-btn {
     width: 28px;

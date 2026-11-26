@@ -91,6 +91,31 @@
     </div>
 
     <div class="user-actions">
+      <div class="palette-picker">
+        <button class="palette-btn" type="button" (click)="togglePaletteMenu()"
+          aria-label="Escolher tema de cores" title="Escolher tema de cores"
+          [attr.aria-expanded]="paletteMenuOpen()">
+          <mat-icon>palette</mat-icon>
+        </button>
+        <div class="palette-menu" *ngIf="paletteMenuOpen()">
+          <span class="palette-menu-title">Tema de cores</span>
+          <button type="button" class="palette-option"
+            [class.selected]="themePalette === 'dlara'"
+            (click)="selectPalette('dlara')">
+            <span class="palette-swatch palette-swatch--dlara"></span>
+            <span>D’Lara</span>
+            <mat-icon *ngIf="themePalette === 'dlara'">check</mat-icon>
+          </button>
+          <button type="button" class="palette-option"
+            [class.selected]="themePalette === 'classic'"
+            (click)="selectPalette('classic')">
+            <span class="palette-swatch palette-swatch--classic"></span>
+            <span>Azul clássico</span>
+            <mat-icon *ngIf="themePalette === 'classic'">check</mat-icon>
+          </button>
+        </div>
+      </div>
+
       <button class="theme-btn" type="button" (click)="themeToggle.emit()"
         [attr.aria-label]="isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'"
         [attr.title]="isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'">
