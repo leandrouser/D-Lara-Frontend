@@ -1,5 +1,5 @@
-
 @use '@angular/material' as mat;
+@import '@fontsource/roboto/index.css';
 
 html {
   @include mat.theme((
@@ -12,35 +12,230 @@ html {
   ));
 }
 
-body {
+:root {
   color-scheme: light;
+  --app-primary: #2563eb;
+  --app-primary-hover: #1d4ed8;
+  --app-text: #111827;
+  --app-text-muted: #64748b;
+  --app-border: #e2e8f0;
+  --app-surface: #ffffff;
+  --app-background: #f8fafc;
+  --app-radius: 0.75rem;
+  --app-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%);
+  --app-card-background: #f8fafc;
+  --app-card-border: #dbe5f1;
+  --app-card-radius: 0.75rem;
+  --app-card-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%);
+  --app-card-blue: #dbeafe;
+  --app-card-blue-border: #93c5fd;
+  --app-card-green: #dcfce7;
+  --app-card-green-border: #86efac;
+  --app-card-orange: #fef3c7;
+  --app-card-orange-border: #fcd34d;
+  --app-card-red: #fee2e2;
+  --app-card-red-border: #fca5a5;
+  --app-card-purple: #ede9fe;
+  --app-card-purple-border: #c4b5fd;
+  --app-card-teal: #ccfbf1;
+  --app-card-teal-border: #5eead4;
+}
 
-   background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
+html,
+body {
+  min-height: 100%;
   margin: 0;
 }
-html, body {
-  background: #f7f7f7;
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: 'Poppins', sans-serif;
+
+body {
+  background: var(--app-background);
+  color: var(--app-text);
+  font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.card, .card {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+* {
+  box-sizing: border-box;
 }
 
-.material-symbols-outlined, .material-icons, mat-icon {
-  font-variation-settings:
-    'FILL' 1,
-    'wght' 400,
-    'GRAD' 0,
-    'opsz' 24;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
+button:not(.mat-mdc-button-base) {
+  border-radius: 0.5rem;
+}
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 28%);
+  outline-offset: 2px;
+}
+
+input:not([matInput]),
+select,
+textarea {
+  color: var(--app-text);
+}
+
+input:not([matInput])::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+table {
+  color: var(--app-text);
+}
+
+:root .layout :is(
+  .card,
+  .db-kpi,
+  .db-card,
+  .sh-kpi,
+  .sh-table-card,
+  .fd-kpi,
+  .fd-table-card,
+  .tr-kpi,
+  .tr-panel,
+  .tr-table-card,
+  .tr-wizard,
+  .metric-card,
+  .table-card,
+  .table-container,
+  .pdv-prod-card,
+  .kb-card,
+  .summary-card,
+  .sales-summary-card,
+  .total-summary,
+  .customer-card,
+  .file-preview-card,
+  .balance-summary > .balance-item,
+  .review-summary > div
+) {
+  background: var(--app-card-background) !important;
+  border: 1px solid var(--app-card-border) !important;
+  border-radius: var(--app-card-radius) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+:root .layout .kb-card.cdk-drag-placeholder {
+  background: transparent !important;
+  border: 2px dashed #9ca3af !important;
+  border-radius: var(--app-card-radius) !important;
+  box-shadow: none !important;
+}
+
+.login-container .login-card {
+  background: var(--app-card-background) !important;
+  border: 1px solid var(--app-card-border) !important;
+  border-radius: var(--app-card-radius) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+:root .cdk-overlay-container :is(
+  .card,
+  .sales-summary-card,
+  .total-summary,
+  .customer-card,
+  .file-preview-card,
+  .balance-summary > .balance-item
+) {
+  background: var(--app-card-background) !important;
+  border: 1px solid var(--app-card-border) !important;
+  border-radius: var(--app-card-radius) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.blue,
+  .db-kpi--blue,
+  .sh-kpi--blue,
+  .tr-kpi--blue,
+  .customer-card,
+  .summary-card.supplement,
+  .card.total
+) {
+  background: var(--app-card-blue) !important;
+  border-color: var(--app-card-blue-border) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.green,
+  .card.emerald,
+  .db-kpi--green,
+  .sh-kpi--green,
+  .fd-kpi--green,
+  .tr-kpi--green,
+  .summary-card.income,
+  .card.paid.completed,
+  .kb-card.completed-card
+) {
+  background: var(--app-card-green) !important;
+  border-color: var(--app-card-green-border) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.orange,
+  .db-kpi--orange,
+  .sh-kpi--orange,
+  .fd-kpi--orange,
+  .tr-kpi--orange,
+  .metric-card--warning,
+  .card.paid
+) {
+  background: var(--app-card-orange) !important;
+  border-color: var(--app-card-orange-border) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.red,
+  .sh-kpi--red,
+  .fd-kpi--red,
+  .summary-card.expense,
+  .card.remaining,
+  .kb-card.late,
+  .pdv-prod-card.pdv-prod-card--out
+) {
+  background: var(--app-card-red) !important;
+  border-color: var(--app-card-red-border) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.purple,
+  .db-kpi--purple,
+  .sh-kpi--purple,
+  .fd-kpi--purple,
+  .tr-kpi--purple,
+  .summary-card.change,
+  .card.change,
+  .pdv-prod-card--embroidery
+) {
+  background: var(--app-card-purple) !important;
+  border-color: var(--app-card-purple-border) !important;
+}
+
+:root :is(.layout, .cdk-overlay-container) :is(
+  .card.teal,
+  .summary-card.balance
+) {
+  background: var(--app-card-teal) !important;
+  border-color: var(--app-card-teal-border) !important;
+}
+
+.mat-mdc-dialog-container,
+.mat-mdc-menu-panel {
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius) !important;
+  box-shadow: var(--app-shadow) !important;
+}
+
+::selection {
+  background: rgb(37 99 235 / 16%);
+}

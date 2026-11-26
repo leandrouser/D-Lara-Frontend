@@ -1,0 +1,154 @@
+<main class="fiscal-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>Módulo fiscal</h1>
+      <p class="subtitle">Configuração e vigência dos perfis tributários.</p>
+    </div>
+    <span class="environment-badge">
+      Gateway simulado · emissão SEFAZ indisponível
+    </span>
+  </header>
+
+  <div class="notice" role="status">
+    A autorização de NF-e permanece bloqueada. Este ambiente não gera XML fiscal válido nem se
+    comunica com a SEFAZ. Não use os dados tributários provisórios sem validação do contador.
+  </div>
+
+  <p class="feedback error" *ngIf="errorMessage()" role="alert">{{ errorMessage() }}</p>
+  <p class="feedback success" *ngIf="successMessage()" role="status">{{ successMessage() }}</p>
+  <p *ngIf="isLoading()" class="loading">Carregando dados fiscais...</p>
+
+  <section class="panel" *ngIf="config() as currentConfig">
+    <div class="section-heading">
+      <div>
+        <h2>Configuração</h2>
+        <p>Produção não pode ser ativada enquanto o gateway real não estiver integrado.</p>
+      </div>
+    </div>
+    <form class="config-form" (ngSubmit)="saveConfig()">
+      <label>
+        Ambiente
+        <select name="switchPosition" [(ngModel)]="configForm.switchPosition">
+          <option value="DISABLED">Desativado</option>
+          <option value="HOMOLOGATION">Homologação</option>
+        </select>
+      </label>
+      <label>
+        Série
+        <input name="series" type="number" min="0" max="999" [(ngModel)]="configForm.series" required>
+      </label>
+      <label class="reason-field">
+        Motivo da alteração
+        <input name="reason" type="text" minlength="3" [(ngModel)]="configForm.reason" required>
+      </label>
+      <button type="submit" [disabled]="isSavingConfig()">
+        {{ isSavingConfig() ? 'Salvando...' : 'Salvar configuração' }}
+      </button>
+    </form>
+    <p class="current-config">
+      Ambiente atual na API: <strong>{{ currentConfig.switchPosition }}</strong>
+      · Série: <strong>{{ currentConfig.series }}</strong>
+    </p>
+  </section>
+
+  <section class="panel profiles-panel">
+    <div class="section-heading">
+      <div>
+        <h2>Perfis tributários</h2>
+        <p>Edite a data final do perfil atual antes de criar uma nova vigência ativa.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap" *ngIf="profiles().length; else noProfiles">
+      <table>
+        <thead>
+          <tr>
+            <th>Perfil</th>
+            <th>CSOSN</th>
+            <th>PIS / COFINS</th>
+            <th>Vigência</th>
+            <th>Situação</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let profile of profiles()">
+            <td>{{ profile.name }}</td>
+            <td>{{ profile.csosn }}</td>
+            <td>{{ profile.pisCst }} / {{ profile.cofinsCst }}</td>
+            <td>{{ profile.validFrom }} até {{ profile.validTo || 'sem data final' }}</td>
+            <td>{{ profile.active ? 'Ativo' : 'Inativo' }}</td>
+            <td><button class="secondary-button" type="button" (click)="editProfile(profile)">Editar</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noProfiles>
+      <p class="empty-state">Nenhum perfil fiscal cadastrado.</p>
+    </ng-template>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>{{ editingProfileId() === null ? 'Novo perfil' : 'Editar perfil' }}</h2>
+        <p>Confirme os códigos e a vigência com o contador antes de salvar.</p>
+      </div>
+    </div>
+    <form class="profile-form" (ngSubmit)="saveProfile()">
+      <label>
+        Nome
+        <input name="profileName" [(ngModel)]="profileForm.name" required maxlength="60">
+      </label>
+      <label>
+        CSOSN
+        <input name="csosn" [(ngModel)]="profileForm.csosn" required maxlength="3" pattern="[0-9]{3}">
+      </label>
+      <label>
+        PIS CST
+        <input name="pisCst" [(ngModel)]="profileForm.pisCst" required maxlength="2" pattern="[0-9]{2}">
+      </label>
+      <label>
+        COFINS CST
+        <input name="cofinsCst" [(ngModel)]="profileForm.cofinsCst" required maxlength="2" pattern="[0-9]{2}">
+      </label>
+      <label>
+        Início da vigência
+        <input name="validFrom" type="date" [(ngModel)]="profileForm.validFrom" required>
+      </label>
+      <label>
+        Fim da vigência
+        <input name="validTo" type="date" [(ngModel)]="profileForm.validTo">
+      </label>
+      <label class="checkbox-field">
+        <input name="active" type="checkbox" [(ngModel)]="profileForm.active">
+        Perfil ativo
+      </label>
+      <label class="checkbox-field">
+        <input name="ibsCbsEnabled" type="checkbox" [(ngModel)]="profileForm.ibsCbsEnabled">
+        IBS/CBS habilitado
+      </label>
+      <label *ngIf="profileForm.ibsCbsEnabled">
+        CST IBS/CBS
+        <input name="ibsCbsCst" [(ngModel)]="profileForm.ibsCbsCst" required maxlength="3">
+      </label>
+      <label *ngIf="profileForm.ibsCbsEnabled">
+        cClassTrib
+        <input name="cClassTrib" [(ngModel)]="profileForm.cClassTrib" required maxlength="6">
+      </label>
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSavingProfile()">
+          {{ isSavingProfile() ? 'Salvando...' : 'Salvar perfil' }}
+        </button>
+        <button
+          *ngIf="editingProfileId() !== null"
+          class="secondary-button"
+          type="button"
+          (click)="resetProfileForm()">
+          Cancelar edição
+        </button>
+      </div>
+    </form>
+  </section>
+</main>

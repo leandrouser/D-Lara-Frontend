@@ -632,6 +632,12 @@
     p  { margin: 0; font-size: .8rem; color: var(--clr-text-secondary); }
   }
 
+  .verification-hint {
+    margin: -4px 0 16px;
+    color: #92400e;
+    font-size: .82rem;
+  }
+
   .session-row {
     width: 100%;
     display: grid;

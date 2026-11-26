@@ -7,7 +7,8 @@
 <ng-container *ngIf="!isLoginPage()">
   <div class="layout" [class.sidebar-collapsed]="sidebarCollapsed()">
 
-    <button class="mobile-menu-btn" (click)="toggleMobileSidebar()">
+    <button class="mobile-menu-btn" type="button"
+      [attr.aria-label]="sidebarOpen() ? 'Fechar menu' : 'Abrir menu'" (click)="toggleMobileSidebar()">
       <mat-icon>{{ sidebarOpen() ? 'close' : 'menu' }}</mat-icon>
     </button>
 

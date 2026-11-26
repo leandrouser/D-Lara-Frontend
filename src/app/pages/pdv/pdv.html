@@ -184,45 +184,16 @@
               </div>
             }
           } @else {
-            @for (p of topSellingProducts(); track p.productId) {
-              <div class="pdv-prod-card" [class.pdv-prod-card--out]="p.stockQty <= 0">
-                <div class="pdv-prod-card__top">
-                  <div class="pdv-prod-card__meta">
-                    <span class="pdv-prod-id">#{{ p.productId }}</span>
-                    <span class="pdv-prod-cat">{{ p.categoryEnum }}</span>
-                  </div>
-                  <span class="pdv-prod-price">{{ p.price | brlCurrency }}</span>
-                </div>
-
-                <span class="pdv-prod-stock" [class.pdv-prod-stock--low]="p.stockQty <= 5">
-                  {{ p.stockQty }} em estoque
-                </span>
-
-                <h3 class="pdv-prod-name">{{ p.name }}</h3>
-
-                <div class="pdv-prod-card__footer">
-                  @if (p.barcode) {
-                    <span class="pdv-barcode"><mat-icon>view_week</mat-icon>{{ p.barcode }}</span>
-                  }
-                  <span class="pdv-top-badge"><mat-icon>bolt</mat-icon>{{ p.totalSold }}x vendidos</span>
-                  <button class="pdv-btn-add"
-                          [disabled]="p.stockQty <= 0"
-                          (click)="addToCart({ id: p.productId, name: p.name, price: p.price, barcode: p.barcode ?? '', stockQty: p.stockQty, categoryEnum: p.categoryEnum })">
-                    <span>{{ p.stockQty <= 0 ? 'Sem estoque' : 'Adicionar' }}</span>
-                    <mat-icon>add_shopping_cart</mat-icon>
-                  </button>
-                </div>
-              </div>
-            } @empty {
-              <div class="pdv-grid-empty">
-                <mat-icon>inventory_2</mat-icon>
-                <p>Nenhum produto encontrado.</p>
-              </div>
-            }
+            <div class="pdv-grid-empty">
+              <mat-icon>inventory_2</mat-icon>
+              <p>{{ productCategoryFilter() === CategoryEnum.BORDADO
+                ? 'Nenhum bordado/serviço encontrado.'
+                : 'Nenhum produto encontrado.' }}</p>
+            </div>
           }
         </div>
 
-        @if (totalPages() > 1 && filteredProducts().length > 0) {
+        @if (productCategoryFilter() === CategoryEnum.BORDADO && totalPages() > 1 && filteredProducts().length > 0) {
           <div class="pdv-pager">
             <span class="pdv-pager__info">
               {{ currentPage() * pageSize() + 1 }}–{{ pageRangeEnd() }} de {{ totalElements() }}

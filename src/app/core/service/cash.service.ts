@@ -1,6 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, map, catchError, of } from 'rxjs';
+import { Observable, tap, map, catchError, of, interval, exhaustMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environments';
 
 export type MovementType =
@@ -164,6 +165,7 @@ export interface PaymentMethodTotalsResponse {
 })
 export class CashService {
   private http = inject(HttpClient);
+  private destroyRef = inject(DestroyRef);
   private apiUrl = `${environment.apiUrl}/cash`;
 
   private _activeSession = signal<CashSessionResponse | null>(null);
@@ -178,13 +180,16 @@ export class CashService {
 
   constructor() {
     this.checkExistingSession();
+    interval(15000).pipe(
+      exhaustMap(() => this.loadActiveSession()),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe();
   }
 
   openCashRegister(request: OpenSessionRequest): Observable<CashSessionResponse> {
     return this.http.post<CashSessionResponse>(`${this.apiUrl}/open`, request).pipe(
       tap(session => {
         this._activeSession.set(session);
-        localStorage.setItem('active_cash_id', session.id.toString());
       })
     );
   }
@@ -208,34 +213,40 @@ export class CashService {
 
   closeSession(sessionId: number, request: CloseSessionRequest): Observable<CloseSessionResponse> {
     return this.http.post<CloseSessionResponse>(`${this.apiUrl}/session/${sessionId}/close`, request).pipe(
-      tap(() => this.clearLocalSession())
+      tap(() => this.clearActiveSession())
     );
   }
 
-  private clearLocalSession() {
+  private clearActiveSession(): void {
     this._activeSession.set(null);
-    localStorage.removeItem('active_cash_id');
   }
 
-  checkExistingSession() {
+  checkExistingSession(): void {
     this._isInitializing.set(true);
-    this.http.get<CashSessionResponse>(`${this.apiUrl}/active`).subscribe({
-      next: (session) => {
+    this.loadActiveSession().subscribe();
+  }
+
+  private loadActiveSession(): Observable<void> {
+    return this.http.get<CashSessionResponse | null>(`${this.apiUrl}/active`).pipe(
+      tap(session => {
         if (session) {
           this._activeSession.set(session);
-          localStorage.setItem('active_cash_id', session.id.toString());
         } else {
-          this.clearLocalSession();
+          this.clearActiveSession();
         }
         this._isInitializing.set(false);
-      },
-      error: (err) => {
+      }),
+      map(() => undefined),
+      catchError((err) => {
         if (err.status === 404 || err.status === 204) {
-          this.clearLocalSession();
+          this.clearActiveSession();
+        } else {
+          console.error('Não foi possível atualizar a sessão ativa do caixa.', err);
         }
         this._isInitializing.set(false);
-      }
-    });
+        return of(undefined);
+      })
+    );
   }
 
   getOpenCashRegisterStatus(): Observable<CashRegisterStatus> {

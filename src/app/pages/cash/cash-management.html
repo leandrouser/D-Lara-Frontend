@@ -8,7 +8,7 @@
   <div class="page-header">
     <div class="header-info">
       <h1><mat-icon>account_balance_wallet</mat-icon> Gerenciamento de Caixa</h1>
-      <p class="subtitle">Controle de aberturas, fechamentos e movimentações financeiras</p>
+      <p class="subtitle">Sessão única compartilhada entre todos os usuários</p>
     </div>
     <button class="cash-status-btn" [class.open]="isCashOpen()"
       (click)="!isCashOpen() ? isOpeningModalOpen.set(true) : null">
@@ -49,6 +49,7 @@
         <span class="card-label">Abertura</span>
         <strong class="card-value">{{ formatDate(session.openedAt) }}</strong>
         <small>ID: {{ session.id }}</small>
+        <small>Sessão iniciada por: {{ session.userName || 'Não informado' }}</small>
       </div>
       <mat-icon class="card-icon">schedule</mat-icon>
     </div>
@@ -104,20 +105,17 @@
   <div class="table-section" *ngIf="isCashOpen() || isAdmin()">
     <div class="section-header">
       <div class="tabs">
-        <!-- Movimentações: só admin vê -->
-          <button class="tab-btn" *ngIf="isCashOpen() && isAdmin()"
-            [class.active]="activeTab() === 'movements'" (click)="activeTab.set('movements')">
-            <mat-icon>list_alt</mat-icon> Movimentações
-          </button>
+        <button class="tab-btn" *ngIf="isCashOpen()"
+          [class.active]="activeTab() === 'movements'" (click)="activeTab.set('movements')">
+          <mat-icon>list_alt</mat-icon> Movimentações
+        </button>
 
-          <!-- Resumo: só admin -->
-          <button class="tab-btn" *ngIf="isCashOpen() && isAdmin()"
+          <button class="tab-btn" *ngIf="isCashOpen()"
             [class.active]="activeTab() === 'summary'" (click)="activeTab.set('summary')">
             <mat-icon>summarize</mat-icon> Resumo
           </button>
 
-          <!-- Gráfico: só admin -->
-          <button class="tab-btn" *ngIf="isCashOpen() && isAdmin()"
+          <button class="tab-btn" *ngIf="isCashOpen()"
             [class.active]="activeTab() === 'chart'" (click)="activeTab.set('chart')">
             <mat-icon>pie_chart</mat-icon> Gráfico
           </button>
@@ -134,7 +132,7 @@
       <span class="session-badge" *ngIf="!isCashOpen() && isAdmin()">Admin</span>
     </div>
 
-    <div class="tab-content" *ngIf="activeTab() === 'movements' && isAdmin()">
+    <div class="tab-content" *ngIf="activeTab() === 'movements'">
       <div class="table-container">
         <table class="cash-table">
           <thead>
@@ -185,7 +183,7 @@
       </div>
     </div>
 
-    <div class="tab-content summary-tab" *ngIf="activeTab() === 'summary' && isAdmin()">
+    <div class="tab-content summary-tab" *ngIf="activeTab() === 'summary'">
       @if (isSummaryLoading()) {
         <div class="summary-loading"><mat-spinner diameter="36"></mat-spinner></div>
       } @else if (sessionSummary(); as summary) {
@@ -236,7 +234,7 @@
       }
     </div>
 
-    <div class="tab-content chart-tab" *ngIf="activeTab() === 'chart' && isAdmin()">
+    <div class="tab-content chart-tab" *ngIf="activeTab() === 'chart'">
       @if (!transactions().length) {
         <div class="empty-state">
           <mat-icon>bar_chart</mat-icon>
@@ -282,11 +280,20 @@
                 <h3>Conferência da sessão #{{ selected.id }}</h3>
                 <p>{{ selected.userName }} - {{ formatDateTime(selected.openedAt) }} / {{ formatDateTime(selected.closedAt) }}</p>
               </div>
-              <button class="btn-confirm-review" (click)="confirmReview()" [disabled]="isReviewLoading()">
+              <button class="btn-confirm-review" (click)="confirmReview()"
+                [disabled]="isReviewLoading() || !canConfirmReview()">
                 <mat-icon>verified</mat-icon>
                 Fechamento definitivo
               </button>
             </div>
+
+            @if (selected.status === 'CLOSED' && missingVerificationMethods().length > 0) {
+              <p class="verification-hint">
+                Para habilitar o fechamento, informe e salve:
+                {{ missingVerificationMethods().join(', ') }}.
+                Use R$ 0,00 e salve quando não houver valor nesse método.
+              </p>
+            }
 
             @if (reviewSummary(); as summary) {
               <div class="review-summary">
@@ -327,17 +334,18 @@
                           <div class="input-wrapper compact">
                             <span class="currency">R$</span>
                             <input type="number" min="0" step="0.01"
-                              [value]="verifiedAmounts()[detail.paymentMethodId]"
-                              (input)="updateVerifiedAmount(detail.paymentMethodId, +$any($event.target).value)"
+                              [value]="verifiedAmounts()[detail.paymentMethodId] ?? ''"
+                              (input)="onVerifiedAmountInput(detail.paymentMethodId, $event)"
                               placeholder="0,00">
                           </div>
                         </td>
                         <td style="text-align:right">
-                          @if (verifiedAmounts()[detail.paymentMethodId] != null) {
+                          @let currentVerified = verifiedAmounts()[detail.paymentMethodId];
+                          @if (currentVerified != null) {
                             <span
-                              [class.positive]="(verifiedAmounts()[detail.paymentMethodId] - detail.expectedAmount) > 0"
-                              [class.negative]="(verifiedAmounts()[detail.paymentMethodId] - detail.expectedAmount) < 0">
-                              {{ (verifiedAmounts()[detail.paymentMethodId] - detail.expectedAmount) | currency:'BRL' }}
+                              [class.positive]="(currentVerified - detail.expectedAmount) > 0"
+                              [class.negative]="(currentVerified - detail.expectedAmount) < 0">
+                              {{ (currentVerified - detail.expectedAmount) | currency:'BRL' }}
                             </span>
                           } @else if (detail.verifiedDifference != null) {
                             <span [class.positive]="detail.verifiedDifference > 0"
@@ -351,7 +359,7 @@
                         <td>
                           <button class="icon-btn success"
                             (click)="saveVerification(detail.paymentMethodId)"
-                            [disabled]="verifiedAmounts()[detail.paymentMethodId] == null">
+                            [disabled]="!isVerificationAmountValid(detail.paymentMethodId)">
                             <mat-icon>save</mat-icon>
                           </button>
                         </td>

@@ -7,7 +7,7 @@
   import { CartItem, PdvService } from '../../core/service/pdv.service';
   import { CustomerService, CustomerResponse, CustomerRequest } from '../../core/service/customer.service';
   import { ProductService, CategoryEnum } from '../../core/service/product.service';
-  import { SaleService, SaleResponse, SaleRequest, SaleStatus, DiscountType, TopSellingProductResponse } from '../../core/service/sale.service';
+  import { SaleService, SaleResponse, SaleRequest, SaleStatus, DiscountType } from '../../core/service/sale.service';
   import { CustomerModal } from "../../shared/models/customer/customer-modal";
   import { CashModalComponent } from "../../shared/models/cash/cash-modal.component";
   import { EmbroideryService } from '../../core/service/embroidery.service';
@@ -50,9 +50,6 @@
     private paymentService = inject(PaymentService);
     private destroy$ = new Subject<void>();
     private customerSearchSubject = new Subject<string>();
-    topSellingProducts = signal<TopSellingProductResponse[]>([]);
-    private topSellingLoaded = false;
-
     @ViewChild(CashModalComponent) cashModal!: CashModalComponent;
 
     searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
@@ -142,7 +139,6 @@
       this.setupProductSearch();
       this.loadPaymentMethods();
       this.productSearchSubject.next('');
-      this.loadTopSellingProducts();
 
       setTimeout(() => this.searchInput()?.nativeElement.focus(), 100);
     }
@@ -609,18 +605,6 @@
     private setupProductSearch() {
       this.productSearchSubject.pipe(
         switchMap(term => {
-          const isBordado = this.productCategoryFilter() === CategoryEnum.BORDADO;
-
-          if (!isBordado && (!term || term.trim().length === 0)) {
-            this.isLoading.set(false);
-            this.filteredProducts.set([]);
-            this.allFilteredProducts.set([]);
-            this.totalElements.set(0);
-            this.totalPages.set(1);
-            this.currentPage.set(0);
-            return of(null);
-          }
-
           this.isLoading.set(true);
 
           const qtyMatch = term.match(/^(\d+)[xX](.+)$/);
@@ -649,6 +633,33 @@
                 serverPaged: true, exactBarcode: false, exactProduct: null, forcedQty: null
               }))
             );
+          } else if (!searchTerm.trim()) {
+            return this.productService.getTopSellingProducts().pipe(
+              map(products => {
+                const content = products
+                  .filter(product => product.categoryEnum !== CategoryEnum.BORDADO)
+                  .slice(0, 12)
+                  .map(product => ({
+                    id: product.id,
+                    name: product.name,
+                    description: product.description,
+                    price: product.price,
+                    barcode: product.barcode,
+                    categoryEnum: product.categoryEnum,
+                    stockQty: product.stockQty
+                  }));
+
+                return {
+                  content,
+                  totalElements: content.length,
+                  totalPages: 1,
+                  serverPaged: false,
+                  exactBarcode: false,
+                  exactProduct: null,
+                  forcedQty: null
+                };
+              })
+            );
           } else {
             return this.productService.findAll().pipe(
               map(products => {
@@ -658,11 +669,10 @@
                   (p.barcode && p.barcode.includes(searchTerm)) ||
                   p.id?.toString().includes(searchTerm)
                 );
-                const catFilter = this.productCategoryFilter();
-                if (catFilter !== 'all') filtered = filtered.filter(p => p.categoryEnum === catFilter);
+                filtered = filtered.filter(p => p.categoryEnum !== CategoryEnum.BORDADO);
 
                 const exactMatch = searchTerm.trim().length > 0
-                  ? products.find(p => p.barcode && p.barcode === searchTerm.trim())
+                  ? filtered.find(p => p.barcode && p.barcode === searchTerm.trim())
                   : null;
 
                 return {
@@ -689,7 +699,11 @@
             this.totalElements.set(response.totalElements ?? response.content.length);
             this.totalPages.set(response.totalPages ?? 1);
           } else {
-            this.applyClientPagination(response.content);
+            this.filteredProducts.set(response.content);
+            this.allFilteredProducts.set(response.content);
+            this.totalElements.set(response.content.length);
+            this.totalPages.set(1);
+            this.currentPage.set(0);
           }
 
           if (response.exactBarcode && response.exactProduct) {
@@ -710,7 +724,13 @@
 
           this.isLoading.set(false);
         },
-        error: () => { this.isLoading.set(false); this.filteredProducts.set([]); }
+        error: () => {
+          this.isLoading.set(false);
+          this.filteredProducts.set([]);
+          this.allFilteredProducts.set([]);
+          this.totalElements.set(0);
+          this.showError('Não foi possível carregar os produtos do PDV.');
+        }
       });
     }
 
@@ -824,20 +844,6 @@
 
     pageRangeEnd(): number {
     return Math.min((this.currentPage() + 1) * this.pageSize(), this.totalElements());
-    }
-
-    private loadTopSellingProducts() {
-      if (this.topSellingLoaded) return;
-      this.saleService.getTopSellingLast3Months().pipe(
-        take(1),
-        takeUntil(this.destroy$)
-      ).subscribe({
-        next: (products) => {
-          this.topSellingProducts.set(products);
-          this.topSellingLoaded = true;
-        },
-        error: () => {}
-      });
     }
 
     toggleDescription(event: Event, id: number | undefined) {

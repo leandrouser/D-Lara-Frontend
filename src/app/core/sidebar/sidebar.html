@@ -4,12 +4,14 @@
     <div class="header-main-group">
 
       <div class="logo-section">
-        <h3 class="logo">Sistema</h3>
-        <p class="subtitle">PDV</p>
+        <span class="brand-mark"><mat-icon>storefront</mat-icon></span>
+        <div class="brand-copy">
+          <h3 class="logo">Sistema</h3>
+          <p class="subtitle">PDV</p>
+        </div>
       </div>
 
-      <!-- APENAS ESTE BOTÃO deve controlar o movimento da sidebar -->
-      <button class="toggle-btn" (click)="toggleSidebar()" *ngIf="!isMobile()">
+      <button class="toggle-btn" type="button" aria-label="Recolher menu" (click)="toggleSidebar()" *ngIf="!isMobile()">
         <span [class.rotated]="collapsed()">⮜</span>
       </button>
 
@@ -18,49 +20,53 @@
 
   <nav class="sidebar-nav">
     <ul>
-     <!-- REMOVIDOS todos os (click)="toggleMobile()" abaixo -->
      <li routerLink="/dashboard" routerLinkActive="active">
-      <span class="icon">🏠</span>
+      <mat-icon class="icon">dashboard</mat-icon>
       <span class="menu-text">Dashboard</span>
     </li>
     <li routerLink="/sales" routerLinkActive="active">
-      <span class="icon">🛒</span>
+      <mat-icon class="icon">receipt_long</mat-icon>
       <span class="menu-text">Vendas</span>
     </li>
     <li routerLink="/exchange" routerLinkActive="active">
-      <span class="icon">🔄</span>
+      <mat-icon class="icon">sync_alt</mat-icon>
       <span class="menu-text">Trocas</span>
     </li>
       <li routerLink="/pdv" routerLinkActive="active">
-        <span class="icon">💳</span>
+        <mat-icon class="icon">point_of_sale</mat-icon>
         <span class="menu-text">PDV</span>
       </li>
       <li routerLink="/products" routerLinkActive="active">
-        <span class="icon">📦</span>
+        <mat-icon class="icon">inventory_2</mat-icon>
         <span class="menu-text">Produtos</span>
       </li>
       <li routerLink="/customers" routerLinkActive="active">
-        <span class="icon">👥</span>
+        <mat-icon class="icon">groups</mat-icon>
         <span class="menu-text">Clientes</span>
       </li>
       <li routerLink="/embroidery" routerLinkActive="active">
-        <span class="icon">🧵</span>
+        <mat-icon class="icon">design_services</mat-icon>
         <span class="menu-text">Bordados</span>
       </li>
       <li *ngIf="authService.isAdmin() || authService.isOperator()"
           routerLink="/cash" routerLinkActive="active">
-        <span class="icon">💵</span>
+        <mat-icon class="icon">account_balance_wallet</mat-icon>
         <span class="menu-text">Caixa</span>
       </li>
       <li *ngIf="authService.isAdmin() || authService.isOperator()"
           routerLink="/fiado" routerLinkActive="active">
-        <span class="icon">📒</span>
+        <mat-icon class="icon">menu_book</mat-icon>
         <span class="menu-text">Fiado</span>
       </li>
 
       <li *ngIf="authService.isAdmin()" routerLink="/audit" routerLinkActive="active">
         <mat-icon class="icon">security</mat-icon>
         <span class="menu-text">Auditoria</span>
+      </li>
+
+      <li *ngIf="authService.isAdmin()" routerLink="/fiscal" routerLinkActive="active">
+        <mat-icon class="icon">request_quote</mat-icon>
+        <span class="menu-text">Fiscal</span>
       </li>
 
       <li *ngIf="authService.isAdmin()" routerLink="/payment" routerLinkActive="active">

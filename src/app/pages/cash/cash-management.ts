@@ -49,7 +49,7 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
   movementObservation = signal<string>('');
   showMovementForm = signal(false);
 
-  paymentMethods = signal<{ id: number, name: string }[]>([]);
+  paymentMethods = signal<{ id: number, code: string, name: string }[]>([]);
   reportedPayments = signal<{ paymentMethodId: number, physicalAmount: number }[]>([]);
 
   sessionSummary = signal<CashSummaryResponse | null>(null);
@@ -76,8 +76,29 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
   reportMovements = signal<CashMovementResponse[]>([]);
   isReportLoading = signal(false);
 
-  verifiedAmounts = signal<Record<number, number>>({});
+  verifiedAmounts = signal<Record<number, number | null>>({});
   reviewDetails = signal<MethodComparisonDTO[]>([]);
+  missingVerificationMethods = computed(() => {
+    const physicalMethods = this.paymentMethods().filter(method =>
+      !['A_PRAZO', 'FIADO'].includes(method.code.toUpperCase())
+    );
+    const amounts = this.verifiedAmounts();
+    const details = this.reviewDetails();
+    return physicalMethods
+      .filter(method => {
+        const amount = amounts[method.id];
+        const savedAmount = details.find(detail => detail.paymentMethodId === method.id)?.verifiedAmount;
+        return amount == null || !Number.isFinite(amount) || amount < 0 || amount !== savedAmount;
+      })
+      .map(method => method.name);
+  });
+  canConfirmReview = computed(() => {
+    if (this.selectedReviewSession()?.status !== 'CLOSED') return false;
+    const hasPhysicalMethods = this.paymentMethods().some(method =>
+      !['A_PRAZO', 'FIADO'].includes(method.code.toUpperCase())
+    );
+    return hasPhysicalMethods && this.missingVerificationMethods().length === 0;
+  });
   reviewedSessions = signal<CashSessionResponse[]>([]);
   selectedReviewedSession = signal<CashSessionResponse | null>(null);
   reviewedDetails = signal<MethodComparisonDTO[]>([]);
@@ -96,15 +117,14 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
 
   constructor() {
     effect(() => {
-      const id = this.cashService.activeSessionId();
+      const session = this.cashService.activeSession();
+      const id = session?.id;
       untracked(() => {
         if (id) {
-          if (this.isAdmin()) {
-            this.loadTransactions();
-            this.loadSummary();
-            if (['review', 'reports'].includes(this.activeTab())) {
-              this.activeTab.set('movements');
-            }
+          this.loadTransactions(false);
+          this.loadSummary(false);
+          if (this.isAdmin() && ['review', 'reports'].includes(this.activeTab())) {
+            this.activeTab.set('movements');
           }
         } else {
           this.transactions.set([]);
@@ -133,9 +153,11 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnInit(): void {
     this.paymentService.listPaymentMethods().subscribe({
-      next: (methods) => {
-    this.paymentMethods.set(methods.map(m => ({ id: m.id, name: m.displayName })));
-      }
+      next: (methods) => this.paymentMethods.set(methods.map(m => ({
+        id: m.id,
+        code: m.code,
+        name: m.displayName
+      })))
     });
     this.loadChartJs();
   }
@@ -146,13 +168,15 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     this.destroyChart();
   }
 
-  private loadSummary(): void {
+  private loadSummary(showLoading = true): void {
     const sessionId = this.cashService.activeSessionId();
     if (!sessionId) return;
 
-    this.isSummaryLoading.set(true);
+    if (showLoading) this.isSummaryLoading.set(true);
     this.cashService.getSessionSummary(sessionId)
-      .pipe(finalize(() => this.isSummaryLoading.set(false)))
+      .pipe(finalize(() => {
+        if (showLoading) this.isSummaryLoading.set(false);
+      }))
       .subscribe({
         next: (summary) => this.sessionSummary.set(summary),
         error: () => this.showError('Não foi possível carregar o resumo da sessão.')
@@ -392,13 +416,15 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
       });
   }
 
-  private loadTransactions(): void {
+  private loadTransactions(showLoading = true): void {
     const sessionId = this.cashService.activeSessionId();
     if (!sessionId) return;
 
-    this.isLoading.set(true);
+    if (showLoading) this.isLoading.set(true);
     this.cashService.getMovementsBySession(sessionId)
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(finalize(() => {
+        if (showLoading) this.isLoading.set(false);
+      }))
       .subscribe({
         next: (data: CashMovementResponse[]) => {
           this.transactions.set(data);
@@ -412,6 +438,10 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
 
   selectReviewSession(session: CashSessionResponse): void {
     this.selectedReviewSession.set(session);
+    this.reviewDetails.set([]);
+    this.verifiedAmounts.set({});
+    this.reviewSummary.set(null);
+    this.reviewMovements.set([]);
     this.editingMovementId.set(null);
     this.isReviewLoading.set(true);
 
@@ -423,13 +453,11 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
           this.reviewSummary.set(review.summary);
           this.reviewMovements.set(review.movements);
           this.reviewDetails.set(review.details ?? []);
-          const verified: Record<number, number> = {};
-            review.details?.forEach(d => {
-              if (d.verifiedAmount != null) {
-                verified[d.paymentMethodId] = d.verifiedAmount;
-              }
-            });
-            this.verifiedAmounts.set(verified);
+          const verified: Record<number, number | null> = {};
+          review.details?.forEach(detail => {
+            verified[detail.paymentMethodId] = detail.verifiedAmount;
+          });
+          this.verifiedAmounts.set(verified);
         },
         error: () => this.showError('Não foi possível carregar a conferência desta sessão.')
       });
@@ -707,8 +735,18 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     return value.toFixed(2).replace('.', ',');
   }
 
-  updateVerifiedAmount(paymentMethodId: number, value: number): void {
+  updateVerifiedAmount(paymentMethodId: number, value: number | null): void {
     this.verifiedAmounts.update(current => ({ ...current, [paymentMethodId]: value }));
+  }
+
+  onVerifiedAmountInput(paymentMethodId: number, event: Event): void {
+    const rawValue = (event.target as HTMLInputElement).value.trim();
+    this.updateVerifiedAmount(paymentMethodId, rawValue === '' ? null : Number(rawValue));
+  }
+
+  isVerificationAmountValid(paymentMethodId: number): boolean {
+    const amount = this.verifiedAmounts()[paymentMethodId];
+    return amount != null && Number.isFinite(amount) && amount >= 0;
   }
 
   saveVerification(paymentMethodId: number): void {
@@ -716,11 +754,18 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     if (!session) return;
 
     const amount = this.verifiedAmounts()[paymentMethodId];
-    if (amount == null) return;
+    if (!this.isVerificationAmountValid(paymentMethodId) || amount == null) return;
 
     this.cashService.verifyMethod(session.id, paymentMethodId, amount)
       .subscribe({
-        next: () => this.showSuccess('Valor conferido salvo.'),
+        next: () => {
+          this.reviewDetails.update(details => details.map(detail =>
+            detail.paymentMethodId === paymentMethodId
+              ? { ...detail, verifiedAmount: amount, verifiedDifference: amount - detail.expectedAmount }
+              : detail
+          ));
+          this.showSuccess('Valor conferido salvo.');
+        },
         error: () => this.showError('Não foi possível salvar o valor conferido.')
       });
   }
