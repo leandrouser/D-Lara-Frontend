@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -25,9 +25,20 @@ export class CustomerModal implements OnChanges, OnDestroy {
   @Output() customerAdded = new EventEmitter<CustomerResponse>();
   @Output() customerUpdated = new EventEmitter<CustomerResponse>(); // <- novo
 
-  formData = signal<CustomerRequest>({ name: '', phone: '', active: true, creditLimit: 0 });
+  formData = signal<CustomerRequest>(this.emptyForm());
+  documentType = computed(() => {
+    const document = this.normalizeDocument(this.formData().document ?? '');
+    if (!document) return null;
+    return /[A-Z]/.test(document) || document.length > 11 ? 'CNPJ' : 'CPF';
+  });
   isLoading = signal(false);
+  isLookingUpCnpj = signal(false);
   errorMessage = signal('');
+
+  canLookupCnpj = computed(() => {
+    const doc = this.normalizeDocument(this.formData().document ?? '');
+    return this.documentType() === 'CNPJ' && doc.length === 14 && this.isValidCnpj(doc);
+  });
 
   phoneExists   = signal(false);
   phoneChecked  = signal(false);
@@ -80,7 +91,19 @@ export class CustomerModal implements OnChanges, OnDestroy {
           name: customer.name,
           phone: customer.phone,
           active: customer.active,
-          creditLimit: customer.creditLimit ?? 0
+          creditLimit: customer.creditLimit ?? 0,
+          document: this.formatCpfCnpj(customer.document ?? ''),
+          stateRegistration: customer.stateRegistration ?? '',
+          ieIndicator: customer.ieIndicator ?? 9,
+          email: customer.email ?? '',
+          zipCode: customer.zipCode ?? '',
+          street: customer.street ?? '',
+          streetNumber: customer.streetNumber ?? '',
+          complement: customer.complement ?? '',
+          district: customer.district ?? '',
+          city: customer.city ?? '',
+          cityIbgeCode: customer.cityIbgeCode ?? '',
+          state: customer.state ?? ''
         });
         this.originalPhoneDigits = (customer.phone || '').replace(/\D/g, '');
         this.phoneChecked.set(true);
@@ -93,6 +116,47 @@ export class CustomerModal implements OnChanges, OnDestroy {
 
   get isEdit(): boolean {
     return !!this.customerToEdit?.id;
+  }
+
+  lookupCnpj(): void {
+    const cnpj = this.normalizeDocument(this.formData().document ?? '');
+    if (!this.canLookupCnpj() || this.isLookingUpCnpj()) return;
+    this.isLookingUpCnpj.set(true);
+    this.errorMessage.set('');
+
+    this.customerService.lookupCnpj(cnpj).subscribe({
+      next: result => {
+        this.formData.update(current => ({
+          ...current,
+          document: this.formatCpfCnpj(result.cnpj || cnpj),
+          name: result.tradeName?.trim() || result.legalName?.trim() || current.name,
+          phone: result.phone?.trim() ? this.formatPhone(result.phone) : current.phone,
+          email: result.email?.trim() || current.email,
+          zipCode: result.zipCode?.replace(/\D/g, '') || current.zipCode,
+          street: result.street?.trim() || current.street,
+          streetNumber: result.streetNumber?.trim() || current.streetNumber,
+          complement: result.complement?.trim() || current.complement,
+          district: result.district?.trim() || current.district,
+          city: result.city?.trim() || current.city,
+          cityIbgeCode: result.cityIbgeCode?.replace(/\D/g, '') || current.cityIbgeCode,
+          state: result.state?.trim().toUpperCase() || current.state
+        }));
+        this.snackBar.open('Dados da empresa carregados. Confira antes de salvar.', 'OK', {
+          duration: 4000, verticalPosition: 'top', horizontalPosition: 'center'
+        });
+        this.isLookingUpCnpj.set(false);
+      },
+      error: err => {
+        this.isLookingUpCnpj.set(false);
+        this.showTemporaryError(err?.message || 'Não foi possível consultar o CNPJ agora.');
+      }
+    });
+  }
+
+  private formatPhone(value: string): string {
+    const digits = value.replace(/\D/g, '').slice(-11);
+    if (digits.length < 10) return value.trim();
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, digits.length - 4)}-${digits.slice(-4)}`;
   }
 
   saveCustomer(): void {
@@ -110,11 +174,52 @@ export class CustomerModal implements OnChanges, OnDestroy {
 
     if (this.phoneExists()) return;
 
+    const document = this.normalizeDocument(data.document ?? '');
+    const zipCode = (data.zipCode ?? '').replace(/\D/g, '');
+    const cityIbgeCode = (data.cityIbgeCode ?? '').replace(/\D/g, '');
+    if (document) {
+      const isCnpj = /[A-Z]/.test(document) || document.length > 11;
+      if (isCnpj ? !this.isValidCnpj(document) : !this.isValidCpf(document)) {
+        this.showTemporaryError(isCnpj
+          ? 'CNPJ inválido. Confira os caracteres e dígitos verificadores.'
+          : 'CPF inválido. Confira os dígitos verificadores.');
+        return;
+      }
+    }
+    if (document && ![11, 14].includes(document.length)) {
+      this.showTemporaryError('CPF deve ter 11 dígitos ou CNPJ deve ter 14 dígitos.');
+      return;
+    }
+    if (zipCode && zipCode.length !== 8) {
+      this.showTemporaryError('O CEP deve ter 8 dígitos.');
+      return;
+    }
+    if (cityIbgeCode && cityIbgeCode.length !== 7) {
+      this.showTemporaryError('O código IBGE do município deve ter 7 dígitos.');
+      return;
+    }
+
+    const request: CustomerRequest = {
+      ...data,
+      document: document || null,
+      zipCode: zipCode || null,
+      cityIbgeCode: cityIbgeCode || null,
+      state: data.state?.trim().toUpperCase() || null,
+      stateRegistration: data.stateRegistration?.trim() || null,
+      email: data.email?.trim() || null,
+      street: data.street?.trim() || null,
+      streetNumber: data.streetNumber?.trim() || null,
+      complement: data.complement?.trim() || null,
+      district: data.district?.trim() || null,
+      city: data.city?.trim() || null,
+      ieIndicator: Number(data.ieIndicator ?? 9)
+    };
+
     this.errorMessage.set('');
     this.isLoading.set(true);
 
     if (this.isEdit && this.customerToEdit) {
-      this.customerService.update(this.customerToEdit.id, data).subscribe({
+      this.customerService.update(this.customerToEdit.id, request).subscribe({
         next: (res) => {
           this.customerUpdated.emit(res);
           this.snackBar.open(`Cliente ${res.name} atualizado com sucesso!`, 'OK', {
@@ -131,7 +236,7 @@ export class CustomerModal implements OnChanges, OnDestroy {
         }
       });
     } else {
-      this.customerService.create(data).subscribe({
+      this.customerService.create(request).subscribe({
         next: (res) => {
           this.customerAdded.emit(res);
           this.snackBar.open(`Cliente ${res.name} cadastrado com sucesso!`, 'OK', {
@@ -153,6 +258,10 @@ export class CustomerModal implements OnChanges, OnDestroy {
   updateField(key: keyof CustomerRequest, value: any): void {
     let finalValue = value;
 
+    if (key === 'document' && typeof value === 'string') {
+      finalValue = this.formatCpfCnpj(value);
+    }
+
     if (key === 'phone' && typeof value === 'string') {
       finalValue = value.replace(/\D/g, '');
       if (finalValue.length > 2) finalValue = `(${finalValue.substring(0, 2)}) ${finalValue.substring(2)}`;
@@ -168,6 +277,56 @@ export class CustomerModal implements OnChanges, OnDestroy {
     }
 
     this.formData.update(current => ({ ...current, [key]: finalValue }));
+  }
+
+  private formatCpfCnpj(value: string): string {
+    const normalized = this.normalizeDocument(value);
+    const isCnpj = /[A-Z]/.test(normalized) || normalized.length > 11;
+    if (!isCnpj) {
+      const digits = normalized.replace(/\D/g, '').slice(0, 11);
+      if (digits.length <= 3) return digits;
+      if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+      if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+      return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+    }
+    const cnpj = normalized.slice(0, 14);
+    if (cnpj.length <= 2) return cnpj;
+    if (cnpj.length <= 5) return `${cnpj.slice(0, 2)}.${cnpj.slice(2)}`;
+    if (cnpj.length <= 8) return `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5)}`;
+    if (cnpj.length <= 12) return `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8)}`;
+    return `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8, 12)}-${cnpj.slice(12)}`;
+  }
+
+  private normalizeDocument(value: string): string {
+    return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+  }
+
+  private isValidCpf(cpf: string): boolean {
+    if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+    const calculateDigit = (base: string, startWeight: number): number => {
+      const sum = [...base].reduce((total, digit, index) => total + Number(digit) * (startWeight - index), 0);
+      const remainder = sum % 11;
+      return remainder < 2 ? 0 : 11 - remainder;
+    };
+    const first = calculateDigit(cpf.slice(0, 9), 10);
+    const second = calculateDigit(cpf.slice(0, 9) + first, 11);
+    return cpf.endsWith(`${first}${second}`);
+  }
+
+  private isValidCnpj(cnpj: string): boolean {
+    if (!/^[A-Z0-9]{12}\d{2}$/.test(cnpj)) return false;
+    const calculateDigit = (base: string): number => {
+      const sum = [...base].reduce((total, character, index) => {
+        const value = character.charCodeAt(0) - 48;
+        const weight = ((base.length - 1 - index) % 8) + 2;
+        return total + value * weight;
+      }, 0);
+      const remainder = sum % 11;
+      return remainder < 2 ? 0 : 11 - remainder;
+    };
+    const first = calculateDigit(cnpj.slice(0, 12));
+    const second = calculateDigit(cnpj.slice(0, 12) + first);
+    return cnpj.endsWith(`${first}${second}`);
   }
 
   ngOnDestroy() {
@@ -197,11 +356,19 @@ export class CustomerModal implements OnChanges, OnDestroy {
   }
 
   private resetForm(): void {
-    this.formData.set({ name: '', phone: '', active: true, creditLimit: 0 });
+    this.formData.set(this.emptyForm());
     this.errorMessage.set('');
     this.phoneExists.set(false);
     this.phoneChecked.set(false);
     this.checkingPhone.set(false);
     this.originalPhoneDigits = null;
+  }
+
+  private emptyForm(): CustomerRequest {
+    return {
+      name: '', phone: '', active: true, creditLimit: 0, document: '', stateRegistration: '',
+      ieIndicator: 9, email: '', zipCode: '', street: '', streetNumber: '', complement: '',
+      district: '', city: '', cityIbgeCode: '', state: ''
+    };
   }
 }

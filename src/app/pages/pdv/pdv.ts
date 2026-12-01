@@ -16,6 +16,7 @@
   import { PaymentService } from '../../core/service/payment.service';
   import { BrlCurrencyPipe } from '../../shared/pipes/brl-currency.pipe';
   import { FormsModule } from '@angular/forms';
+import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-scanner';
 
   @Component({
     selector: 'app-pdv',
@@ -30,6 +31,7 @@
       CashModalComponent,
       PaymentModal,
       BrlCurrencyPipe,
+      BarcodeScanner,
     ],
     templateUrl: './pdv.html',
     styleUrls: ['./pdv.scss']
@@ -51,6 +53,7 @@
     private destroy$ = new Subject<void>();
     private customerSearchSubject = new Subject<string>();
     @ViewChild(CashModalComponent) cashModal!: CashModalComponent;
+    @ViewChild(BarcodeScanner) barcodeScanner!: BarcodeScanner;
 
     searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
@@ -264,6 +267,19 @@
         },
         error: () => this.showCustomerDropdown.set(false)
       });
+    }
+
+    openBarcodeScanner() {
+      this.barcodeScanner.open();
+    }
+
+    onBarcodeScanned(code: string) {
+      if (this.productCategoryFilter() !== 'all') this.setProductFilter('all');
+      const input = this.searchInput()?.nativeElement;
+      if (!input) return;
+      input.value = code;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
     }
 
     onCustomerSearchInput(event: any) {

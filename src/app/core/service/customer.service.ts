@@ -9,6 +9,18 @@ export interface CustomerRequest {
   phone: string;
   active?: boolean;
   creditLimit?: number;
+  document?: string | null;
+  stateRegistration?: string | null;
+  ieIndicator?: number;
+  email?: string | null;
+  zipCode?: string | null;
+  street?: string | null;
+  streetNumber?: string | null;
+  complement?: string | null;
+  district?: string | null;
+  city?: string | null;
+  cityIbgeCode?: string | null;
+  state?: string | null;
 }
 
 export interface CustomerResponse {
@@ -18,6 +30,34 @@ export interface CustomerResponse {
   active: boolean;
   creditLimit: number;
   debtBalance: number;
+  document: string | null;
+  stateRegistration: string | null;
+  ieIndicator: number;
+  email: string | null;
+  zipCode: string | null;
+  street: string | null;
+  streetNumber: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  cityIbgeCode: string | null;
+  state: string | null;
+}
+
+export interface CnpjLookupResponse {
+  cnpj: string;
+  legalName: string | null;
+  tradeName: string | null;
+  street: string | null;
+  streetNumber: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  cityIbgeCode: string | null;
+  state: string | null;
+  zipCode: string | null;
+  phone: string | null;
+  email: string | null;
 }
 
 export interface Page<T> {
@@ -107,6 +147,11 @@ export class CustomerService {
 
   getById(id: number): Observable<CustomerResponse> {
     return this.http.get<CustomerResponse>(`${this.apiUrl}/${id}`).pipe(catchError(this.handleError));
+  }
+
+  lookupCnpj(cnpj: string): Observable<CnpjLookupResponse> {
+    return this.http.get<CnpjLookupResponse>(`${this.apiUrl}/lookup/cnpj/${encodeURIComponent(cnpj)}`)
+      .pipe(catchError(this.handleError));
   }
 
   create(data: CustomerRequest): Observable<CustomerResponse> {

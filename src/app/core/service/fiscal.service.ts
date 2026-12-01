@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
+import { ProductResponse } from './product.service';
 
 export interface FiscalConfig {
   switchPosition: 'DISABLED' | 'HOMOLOGATION' | 'PRODUCTION';
@@ -7,7 +8,31 @@ export interface FiscalConfig {
   emissionType: number;
   cancellationWindowHours: number;
   cceWarningHours: number;
+  certificatePath: string | null;
+  certificateValidUntil: string | null;
 }
+
+export interface FiscalIssuer {
+  id: number;
+  singleton: boolean;
+  cnpj: string;
+  stateRegistration: string;
+  legalName: string;
+  tradeName: string | null;
+  street: string;
+  streetNumber: string;
+  complement: string | null;
+  district: string;
+  city: string;
+  cityIbgeCode: string;
+  state: string;
+  zipCode: string;
+  phone: string | null;
+  crt: number;
+  ibsCbsRegime: 'SIMPLES_INSIDE' | 'REGULAR';
+}
+
+export type FiscalIssuerRequest = Omit<FiscalIssuer, 'id' | 'singleton'>;
 
 export interface FiscalConfigUpdate {
   switchPosition: 'DISABLED' | 'HOMOLOGATION';
@@ -31,12 +56,93 @@ export interface FiscalTaxProfile {
 
 export type FiscalTaxProfileRequest = Omit<FiscalTaxProfile, 'id'>;
 
+export type FiscalDocumentStatus =
+  | 'DRAFT'
+  | 'SIGNED'
+  | 'SENT'
+  | 'AUTHORIZED'
+  | 'REJECTED'
+  | 'DENIED'
+  | 'CANCELED';
+
+export type FiscalDocumentSummary = Partial<Record<`${'homologation' | 'production'}_${Lowercase<FiscalDocumentStatus>}`, number>>;
+
+export interface FiscalDraftItemRequest {
+  productId: number;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+}
+
+export interface FiscalDraftRequest {
+  sourceSaleId: number | null;
+  customerId: number | null;
+  operationNature: string;
+  freightMode: number;
+  freightAmount: number;
+  paymentMode: 'IMMEDIATE' | 'DEFERRED';
+  paidAmount: number;
+  changeAmount: number;
+  discountTotal: number;
+  additionalInfo: string;
+  items: FiscalDraftItemRequest[];
+  payments: { paymentMethod: string; paymentInd: number; amount: number }[];
+}
+
+export interface FiscalDocumentItem {
+  id: number;
+  itemNumber: number;
+  productId: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  total: number;
+}
+
+export interface FiscalDraftDocument {
+  id: number;
+  status: string;
+  environment: string;
+  total: number;
+  number: number | null;
+  series: number;
+  sourceSaleId: number | null;
+  customerId: number | null;
+  recipientName: string | null;
+  recipientDocument: string | null;
+  operationNature: string;
+  freightMode: number;
+  freightAmount: number;
+  discountTotal: number;
+  paymentMode: 'IMMEDIATE' | 'DEFERRED';
+  paidAmount: number;
+  additionalInfo: string | null;
+  accessKey: string | null;
+  xMotivo: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: FiscalDocumentItem[];
+}
+
+export interface FiscalDraftLine extends FiscalDraftItemRequest {
+  product: ProductResponse;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FiscalService {
   private api = inject(ApiService);
 
   getConfig() {
     return this.api.get<FiscalConfig>('fiscal/config');
+  }
+
+  getIssuers() {
+    return this.api.get<FiscalIssuer[]>('fiscal/issuer');
+  }
+
+  saveIssuer(request: FiscalIssuerRequest) {
+    return this.api.put<FiscalIssuer>('fiscal/issuer', request);
   }
 
   updateConfig(request: FiscalConfigUpdate) {
@@ -53,5 +159,33 @@ export class FiscalService {
 
   updateTaxProfile(id: number, request: FiscalTaxProfileRequest) {
     return this.api.put<FiscalTaxProfile>(`fiscal/tax-profiles/${id}`, request);
+  }
+
+  getDocumentSummary() {
+    return this.api.get<FiscalDocumentSummary>('fiscal/documents/summary');
+  }
+
+  getDocuments() {
+    return this.api.get<FiscalDraftDocument[]>('fiscal/documents');
+  }
+
+  getDocument(id: number) {
+    return this.api.get<FiscalDraftDocument>(`fiscal/documents/${id}`);
+  }
+
+  getNextDocumentNumber(environment: 'HOMOLOGATION' | 'PRODUCTION') {
+    return this.api.get<{ number: number }>(`fiscal/sequence/${environment}/next-number`);
+  }
+
+  createDraft(request: FiscalDraftRequest) {
+    return this.api.post<FiscalDraftDocument>('fiscal/documents/draft', request);
+  }
+
+  updateDraft(id: number, request: FiscalDraftRequest) {
+    return this.api.put<FiscalDraftDocument>(`fiscal/documents/draft/${id}`, request);
+  }
+
+  loadSaleAsDraft(saleId: number, request: FiscalDraftRequest) {
+    return this.api.post<FiscalDraftDocument>(`fiscal/documents/draft/from-sale/${saleId}`, request);
   }
 }

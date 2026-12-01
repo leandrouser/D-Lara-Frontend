@@ -4,9 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { debounceTime, distinctUntilChanged, Subject, switchMap, tap } from 'rxjs';
-import { ProductService, ProductResponse, CategoryEnum, ProductRequest, Page, ProductBulkRequest } from '../../core/service/product.service';
+import { ProductService, ProductResponse, CategoryEnum, ProductRequest, Page, ProductBulkRequest, FISCAL_UNITS } from '../../core/service/product.service';
 import { ProductCreateDialogComponent } from '../../shared/models/product/product-modal';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { FiscalService, FiscalTaxProfile } from '../../core/service/fiscal.service';
 
 type ProductState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -26,7 +27,11 @@ type ProductState = 'idle' | 'loading' | 'success' | 'error';
 export class Product implements OnInit {
   showModal = signal(false);
   private api = inject(ProductService);
+  private fiscalService = inject(FiscalService);
   private dialog = inject(MatDialog);
+  taxProfiles = signal<FiscalTaxProfile[]>([]);
+  defaultSimpleTaxProfileId = signal<number | null>(null);
+  fiscalUnits = FISCAL_UNITS;
 
   isBulkEditing = signal(false);
   serverPage = signal<Page<ProductResponse> | null>(null);
@@ -44,7 +49,12 @@ export class Product implements OnInit {
     description: '',
     categoryEnum: CategoryEnum.CAMA,
     price: 0,
-    stockQty: 0
+    stockQty: 0,
+    ncm: '',
+    cfop: '',
+    taxOrigin: 0 as number | null,
+    taxUnit: 'UN',
+    taxProfileId: null as number | null
   });
 
   currentPage = signal(1);
@@ -99,6 +109,16 @@ export class Product implements OnInit {
   ngOnInit() {
     this.setupSearch();
     this.loadPage();
+    this.fiscalService.getTaxProfiles().subscribe({
+      next: profiles => {
+        this.taxProfiles.set(profiles);
+        const defaultProfile = this.findDefaultSimpleProfile(profiles);
+        this.defaultSimpleTaxProfileId.set(defaultProfile?.id ?? null);
+        if (this.editingProductId() !== null && this.editForm().taxProfileId === null && defaultProfile) {
+          this.updateEditFormField('taxProfileId', defaultProfile.id);
+        }
+      }
+    });
   }
 
   loadPage() {
@@ -217,7 +237,7 @@ export class Product implements OnInit {
 
   openModal() {
     const dialogRef = this.dialog.open(ProductCreateDialogComponent, {
-      width: '550px',
+      width: '680px',
       disableClose: true
     });
 
@@ -263,7 +283,12 @@ export class Product implements OnInit {
       description: product.description || '',
       categoryEnum: product.categoryEnum,
       price: product.price,
-      stockQty: product.stockQty
+      stockQty: product.stockQty,
+      ncm: product.ncm || '',
+      cfop: product.cfop || '',
+      taxOrigin: product.taxOrigin ?? 0,
+      taxUnit: product.taxUnit || 'UN',
+      taxProfileId: product.taxProfileId ?? this.defaultSimpleTaxProfileId()
     });
    }
 
@@ -275,7 +300,12 @@ export class Product implements OnInit {
       description: '',
       categoryEnum: CategoryEnum.CAMA,
       price: 0,
-      stockQty: 0
+      stockQty: 0,
+      ncm: '',
+      cfop: '',
+      taxOrigin: 0,
+      taxUnit: 'UN',
+      taxProfileId: null
     });
   }
 
@@ -293,6 +323,14 @@ export class Product implements OnInit {
       alert('Valores não podem ser negativos');
       return;
     }
+    if ((formData.ncm && !/^\d{8}$/.test(formData.ncm)) || (formData.cfop && !/^\d{4}$/.test(formData.cfop))) {
+      alert('NCM deve ter 8 dígitos e CFOP deve ter 4 dígitos');
+      return;
+    }
+    if (formData.taxOrigin !== null && !Number.isInteger(Number(formData.taxOrigin))) {
+      alert('Selecione uma origem válida para a mercadoria');
+      return;
+    }
 
     const currentProduct = this.products().find(p => p.id === productId);
     if (!currentProduct) return;
@@ -303,7 +341,12 @@ export class Product implements OnInit {
       description: formData.description,
       categoryEnum: formData.categoryEnum,
       price: Number(formData.price),
-      stockQty: Number(formData.stockQty)
+      stockQty: Number(formData.stockQty),
+      ncm: formData.ncm.trim(),
+      cfop: formData.cfop.trim(),
+      taxOrigin: formData.taxOrigin === null ? null : Number(formData.taxOrigin),
+      taxUnit: formData.taxUnit.trim().toUpperCase(),
+      taxProfileId: formData.taxProfileId === null ? null : Number(formData.taxProfileId)
     };
 
     this.api.update(productId, updateData).subscribe({
@@ -321,6 +364,15 @@ export class Product implements OnInit {
 
   isLowStock(product: ProductResponse): boolean {
     return product.stockQty < 5;
+  }
+
+  private findDefaultSimpleProfile(profiles: FiscalTaxProfile[]): FiscalTaxProfile | undefined {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return profiles.find(profile => profile.active
+      && profile.name.toLocaleLowerCase('pt-BR').includes('simples nacional')
+      && profile.validFrom <= today
+      && (!profile.validTo || profile.validTo >= today));
   }
 
   getStockStatus(product: ProductResponse): string {
@@ -366,7 +418,12 @@ saveAllChanges() {
     price: p.price,
     stockQty: p.stockQty,
     barcode: p.barcode,
-    categoryEnum: p.categoryEnum
+    categoryEnum: p.categoryEnum,
+    ncm: p.ncm || '',
+    cfop: p.cfop || '',
+    taxOrigin: p.taxOrigin,
+    taxUnit: p.taxUnit || 'UN',
+    taxProfileId: p.taxProfileId
   }));
 
   this.api.updateBulk(updates).subscribe({

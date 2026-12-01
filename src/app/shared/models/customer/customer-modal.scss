@@ -63,6 +63,46 @@
   padding: 24px;
 }
 
+.customer-fiscal-section {
+  margin: 8px 0 20px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.fiscal-section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  h3 { margin: 0 0 4px; color: #1e293b; font-size: 14px; }
+  p { margin: 0; color: #64748b; font-size: 12px; }
+  > span { color: #64748b; font-size: 11px; white-space: nowrap; }
+}
+
+.customer-fiscal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+
+  .form-group { min-width: 0; margin-bottom: 12px; }
+  input, select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 39px;
+    padding: 8px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+    font-size: 13px;
+  }
+  input:focus, select:focus { border-color: #3b82f6; outline: 2px solid rgba(59, 130, 246, 0.12); }
+}
+
 .form-group {
   margin-bottom: 20px;
 
@@ -102,6 +142,34 @@
     color: #9ca3af;
   }
 }
+
+.cnpj-lookup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+
+  &:not(:disabled):hover { background: #eff6ff; }
+  &:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.22); outline-offset: 2px; }
+  &:disabled { color: #94a3b8; border-color: #e2e8f0; cursor: not-allowed; }
+  mat-icon.spinning { animation: cnpj-spin 0.9s linear infinite; }
+}
+
+@keyframes cnpj-spin { to { transform: rotate(360deg); } }
 
 .checkbox-group {
   .checkbox-label {
@@ -183,6 +251,9 @@
     width: 95%;
     margin: 20px;
   }
+
+  .customer-fiscal-grid { grid-template-columns: 1fr; }
+  .customer-fiscal-section { padding: 12px; }
 
   .modal-form {
     padding: 20px;

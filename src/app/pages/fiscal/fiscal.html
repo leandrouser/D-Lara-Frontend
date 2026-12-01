@@ -3,22 +3,438 @@
     <div>
       <p class="eyebrow">Administração</p>
       <h1>Módulo fiscal</h1>
-      <p class="subtitle">Configuração e vigência dos perfis tributários.</p>
+      <p class="subtitle">Cadastre os dados da empresa e prepare suas notas fiscais.</p>
     </div>
     <span class="environment-badge">
       Gateway simulado · emissão SEFAZ indisponível
     </span>
   </header>
 
+  <section class="panel documents-panel documents-dashboard" *ngIf="documentSummary() as summary" aria-label="Acompanhamento de documentos fiscais">
+    <div class="section-heading">
+      <div>
+        <h2>Acompanhamento de documentos</h2>
+        <p>Totais por ambiente e situação.</p>
+      </div>
+      <button class="secondary-button refresh-button" type="button" (click)="load()" [disabled]="isLoading()">
+        Atualizar
+      </button>
+    </div>
+    <div class="environment-grid">
+      <article class="environment-card">
+        <div class="environment-title">
+          <div><span class="environment-dot homologation-dot"></span><h3>Homologação</h3></div>
+          <strong>{{ getEnvironmentTotal('homologation') }}</strong>
+        </div>
+        <dl class="status-grid">
+          <div class="document-kpi document-kpi--draft"><dt><mat-icon aria-hidden="true">edit_note</mat-icon>Rascunhos</dt><dd>{{ getDocumentCount('homologation', 'draft') }}</dd></div>
+          <div class="document-kpi document-kpi--authorized"><dt><mat-icon aria-hidden="true">verified</mat-icon>Autorizadas</dt><dd>{{ getDocumentCount('homologation', 'authorized') }}</dd></div>
+          <div class="document-kpi document-kpi--rejected"><dt><mat-icon aria-hidden="true">error_outline</mat-icon>Rejeitadas</dt><dd>{{ getDocumentCount('homologation', 'rejected') }}</dd></div>
+          <div class="document-kpi document-kpi--canceled"><dt><mat-icon aria-hidden="true">block</mat-icon>Canceladas</dt><dd>{{ getDocumentCount('homologation', 'canceled') }}</dd></div>
+          <div class="document-kpi document-kpi--pending"><dt><mat-icon aria-hidden="true">sync</mat-icon>Pendentes</dt><dd>{{ getDocumentCount('homologation', 'signed') + getDocumentCount('homologation', 'sent') }}</dd></div>
+          <div class="document-kpi document-kpi--denied"><dt><mat-icon aria-hidden="true">gavel</mat-icon>Denegadas</dt><dd>{{ getDocumentCount('homologation', 'denied') }}</dd></div>
+        </dl>
+      </article>
+      <article class="environment-card production-card">
+        <div class="environment-title">
+          <div><span class="environment-dot production-dot"></span><h3>Produção</h3></div>
+          <strong>{{ getEnvironmentTotal('production') }}</strong>
+        </div>
+        <dl class="status-grid">
+          <div class="document-kpi document-kpi--draft"><dt><mat-icon aria-hidden="true">edit_note</mat-icon>Rascunhos</dt><dd>{{ getDocumentCount('production', 'draft') }}</dd></div>
+          <div class="document-kpi document-kpi--authorized"><dt><mat-icon aria-hidden="true">verified</mat-icon>Autorizadas</dt><dd>{{ getDocumentCount('production', 'authorized') }}</dd></div>
+          <div class="document-kpi document-kpi--rejected"><dt><mat-icon aria-hidden="true">error_outline</mat-icon>Rejeitadas</dt><dd>{{ getDocumentCount('production', 'rejected') }}</dd></div>
+          <div class="document-kpi document-kpi--canceled"><dt><mat-icon aria-hidden="true">block</mat-icon>Canceladas</dt><dd>{{ getDocumentCount('production', 'canceled') }}</dd></div>
+          <div class="document-kpi document-kpi--pending"><dt><mat-icon aria-hidden="true">sync</mat-icon>Pendentes</dt><dd>{{ getDocumentCount('production', 'signed') + getDocumentCount('production', 'sent') }}</dd></div>
+          <div class="document-kpi document-kpi--denied"><dt><mat-icon aria-hidden="true">gavel</mat-icon>Denegadas</dt><dd>{{ getDocumentCount('production', 'denied') }}</dd></div>
+        </dl>
+      </article>
+    </div>
+    <p class="dashboard-footnote">A autorização permanece bloqueada até a integração real com a SEFAZ.</p>
+  </section>
+
   <div class="notice" role="status">
     A autorização de NF-e permanece bloqueada. Este ambiente não gera XML fiscal válido nem se
     comunica com a SEFAZ. Não use os dados tributários provisórios sem validação do contador.
   </div>
 
+  <nav class="fiscal-tabs" role="tablist" aria-label="Seções do módulo fiscal">
+    <button
+      id="tab-emission"
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'emission'"
+      aria-controls="panel-emission"
+      [class.active]="activeTab() === 'emission'"
+      (click)="selectTab('emission')">
+      <span class="tab-index">01</span>
+      <span><strong>Emissão de Notas Fiscais</strong><small>Rascunhos e acompanhamento</small></span>
+    </button>
+    <button
+      id="tab-company"
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'company'"
+      aria-controls="panel-company"
+      [class.active]="activeTab() === 'company'"
+      (click)="selectTab('company')">
+      <span class="tab-index">02</span>
+      <span><strong>Cadastro da Empresa</strong><small>Emitente e parâmetros fiscais</small></span>
+    </button>
+  </nav>
+
   <p class="feedback error" *ngIf="errorMessage()" role="alert">{{ errorMessage() }}</p>
   <p class="feedback success" *ngIf="successMessage()" role="status">{{ successMessage() }}</p>
   <p *ngIf="isLoading()" class="loading">Carregando dados fiscais...</p>
 
+  <section class="panel fiscal-documents-list" *ngIf="activeTab() === 'emission'">
+    <div class="section-heading">
+      <div>
+        <h2>Notas fiscais</h2>
+        <p>Consulte documentos salvos e retome rascunhos ou notas rejeitadas.</p>
+      </div>
+      <button class="secondary-button" type="button" (click)="loadDocuments()" [disabled]="isLoadingDocuments()">
+        {{ isLoadingDocuments() ? 'Atualizando...' : 'Atualizar lista' }}
+      </button>
+    </div>
+    <div class="document-filters">
+      <label>
+        Buscar
+        <input name="documentSearch" [ngModel]="documentSearch()" (ngModelChange)="documentSearch.set($event)" placeholder="Número, chave, destinatário ou venda">
+      </label>
+      <label>
+        Situação
+        <select name="documentStatus" [ngModel]="documentStatusFilter()" (ngModelChange)="documentStatusFilter.set($event)">
+          <option value="ALL">Todas</option>
+          <option value="DRAFT">Rascunho</option>
+          <option value="SIGNED">Assinada</option>
+          <option value="SENT">Enviada</option>
+          <option value="AUTHORIZED">Autorizada</option>
+          <option value="REJECTED">Rejeitada</option>
+          <option value="DENIED">Denegada</option>
+          <option value="CANCELED">Cancelada</option>
+        </select>
+      </label>
+      <label>
+        Ambiente
+        <select name="documentEnvironment" [ngModel]="documentEnvironmentFilter()" (ngModelChange)="documentEnvironmentFilter.set($event)">
+          <option value="ALL">Todos</option>
+          <option value="HOMOLOGATION">Homologação</option>
+          <option value="PRODUCTION">Produção</option>
+        </select>
+      </label>
+    </div>
+    <p class="feedback error" *ngIf="documentsError()" role="alert">{{ documentsError() }}</p>
+    <p class="loading" *ngIf="isLoadingDocuments()">Carregando notas fiscais...</p>
+    <div class="table-wrap" *ngIf="!isLoadingDocuments() && filteredDocuments().length">
+      <table class="documents-table">
+        <thead>
+          <tr><th>Número / ID</th><th>Destinatário</th><th>Venda origem</th><th>Ambiente</th><th>Situação</th><th>Total</th><th>Atualizada em</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let document of filteredDocuments()">
+            <td><strong>{{ document.number ?? ('Rascunho #' + document.id) }}</strong><small *ngIf="document.number">Série {{ document.series }}</small></td>
+            <td>{{ document.recipientName || 'Consumidor não identificado' }}<small *ngIf="document.recipientDocument">{{ document.recipientDocument }}</small></td>
+            <td>{{ document.sourceSaleId ? '#' + document.sourceSaleId : '—' }}</td>
+            <td>{{ document.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }}</td>
+            <td><span class="document-status" [ngClass]="'document-status--' + document.status.toLowerCase()">{{ documentStatusLabel(document.status) }}</span></td>
+            <td>{{ document.total | currency:'BRL' }}</td>
+            <td>{{ document.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <button class="secondary-button document-open-button" type="button" *ngIf="document.status === 'DRAFT' || document.status === 'REJECTED'" (click)="openDocument(document)" [disabled]="isLoadingDocument()">
+                {{ isLoadingDocument() ? 'Abrindo...' : 'Continuar edição' }}
+              </button>
+              <span class="read-only-document" *ngIf="document.status !== 'DRAFT' && document.status !== 'REJECTED'">Consulta</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="empty-state" *ngIf="!isLoadingDocuments() && !documentsError() && !filteredDocuments().length">
+      {{ documents().length ? 'Nenhum documento corresponde aos filtros.' : 'Nenhuma nota fiscal cadastrada.' }}
+    </p>
+  </section>
+
+  <section class="panel issuer-panel" *ngIf="activeTab() === 'company'" role="tabpanel" id="panel-company" aria-labelledby="tab-company" tabindex="0">
+    <div class="section-heading">
+      <div>
+        <h2>Empresa emitente</h2>
+        <p>Dados fiscais e endereço que serão identificados como emitente da NF-e.</p>
+      </div>
+      <span class="issuer-tag">NF-e modelo 55</span>
+    </div>
+    <form class="issuer-form" (ngSubmit)="saveIssuer()">
+      <label>
+        CNPJ *
+        <input name="issuerCnpj" [(ngModel)]="issuerForm.cnpj" inputmode="numeric" maxlength="18" placeholder="14 dígitos" required>
+      </label>
+      <label>
+        Inscrição estadual *
+        <input name="issuerIe" [(ngModel)]="issuerForm.stateRegistration" maxlength="20" required>
+      </label>
+      <label>
+        Razão social *
+        <input name="issuerLegalName" [(ngModel)]="issuerForm.legalName" maxlength="60" required>
+      </label>
+      <label>
+        Nome fantasia
+        <input name="issuerTradeName" [(ngModel)]="issuerForm.tradeName" maxlength="60">
+      </label>
+      <label>
+        Logradouro *
+        <input name="issuerStreet" [(ngModel)]="issuerForm.street" maxlength="60" required>
+      </label>
+      <label>
+        Número *
+        <input name="issuerStreetNumber" [(ngModel)]="issuerForm.streetNumber" maxlength="60" required>
+      </label>
+      <label>
+        Complemento
+        <input name="issuerComplement" [(ngModel)]="issuerForm.complement" maxlength="60">
+      </label>
+      <label>
+        Bairro *
+        <input name="issuerDistrict" [(ngModel)]="issuerForm.district" maxlength="60" required>
+      </label>
+      <label>
+        Município *
+        <input name="issuerCity" [(ngModel)]="issuerForm.city" maxlength="60" required>
+      </label>
+      <label>
+        Código IBGE do município *
+        <input name="issuerIbge" [(ngModel)]="issuerForm.cityIbgeCode" inputmode="numeric" maxlength="7" placeholder="7 dígitos" required>
+      </label>
+      <label>
+        UF *
+        <input name="issuerState" [(ngModel)]="issuerForm.state" maxlength="2" required>
+      </label>
+      <label>
+        CEP *
+        <input name="issuerZip" [(ngModel)]="issuerForm.zipCode" inputmode="numeric" maxlength="9" placeholder="8 dígitos" required>
+      </label>
+      <label>
+        Telefone
+        <input name="issuerPhone" [(ngModel)]="issuerForm.phone" inputmode="tel" maxlength="14">
+      </label>
+      <label>
+        Regime tributário (CRT) *
+        <select name="issuerCrt" [(ngModel)]="issuerForm.crt" required>
+          <option [ngValue]="1">1 · Simples Nacional</option>
+          <option [ngValue]="2">2 · Simples Nacional, excesso de sublimite</option>
+          <option [ngValue]="3">3 · Regime normal</option>
+        </select>
+      </label>
+      <label>
+        Apuração IBS/CBS *
+        <select name="issuerIbsRegime" [(ngModel)]="issuerForm.ibsCbsRegime" required>
+          <option value="SIMPLES_INSIDE">Dentro do Simples Nacional</option>
+          <option value="REGULAR">Regime regular</option>
+        </select>
+      </label>
+      <div class="issuer-actions">
+        <button type="submit" [disabled]="isSavingIssuer()">
+          {{ isSavingIssuer() ? 'Salvando emitente...' : 'Salvar dados do emitente' }}
+        </button>
+      </div>
+    </form>
+    <div class="certificate-status" *ngIf="config() as currentConfig">
+      <div>
+        <strong>Certificado A1</strong>
+        <span>{{ currentConfig.certificatePath ? 'Caminho cadastrado no servidor' : 'Ainda não configurado no servidor' }}</span>
+      </div>
+      <div *ngIf="currentConfig.certificatePath"><span>Arquivo:</span> <code>{{ currentConfig.certificatePath }}</code></div>
+      <div><span>Validade informada:</span> <strong>{{ currentConfig.certificateValidUntil ? (currentConfig.certificateValidUntil | date:'dd/MM/yyyy') : 'não informada' }}</strong></div>
+      <p>O arquivo .pfx e a senha são configurados diretamente no servidor; não são enviados por esta tela.</p>
+    </div>
+  </section>
+
+  <section class="panel draft-panel" *ngIf="activeTab() === 'emission'" role="tabpanel" id="panel-emission" aria-labelledby="tab-emission" tabindex="0">
+    <div class="section-heading">
+      <div>
+        <h2>{{ isReviewingDraft() ? 'Revisão da NF-e' : (savedDraft() ? 'Editar rascunho' : 'Nova NF-e') }}</h2>
+        <p>{{ isReviewingDraft() ? 'Confira os dados salvos antes de concluir a preparação da nota.' : 'Monte uma nota independente do PDV ou carregue uma venda como rascunho.' }}</p>
+      </div>
+      <div class="draft-header-meta">
+        <span class="draft-number-badge">
+          <small>{{ savedDraft()?.number ? 'Número reservado' : 'Próximo número previsto' }}</small>
+          <strong>{{ savedDraft()?.number ?? (isLoadingNextDocumentNumber() ? '…' : (nextDocumentNumber() ?? '—')) }}</strong>
+          <small>Série {{ savedDraft()?.series ?? config()?.series ?? '—' }} · {{ (savedDraft()?.environment ?? config()?.switchPosition) === 'PRODUCTION' ? 'Produção' : 'Homologação' }}</small>
+        </span>
+        <span class="draft-status">Rascunho · sem transmissão</span>
+      </div>
+    </div>
+
+    <section class="draft-review" *ngIf="isReviewingDraft()">
+      <ng-container *ngIf="savedDraft() as draft">
+        <div class="review-topline">
+          <div>
+            <span class="review-status">Rascunho salvo · sem transmissão</span>
+            <h3>Nota #{{ draft.id }}</h3>
+            <p>Série {{ draft.series }} · {{ draft.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }} · {{ draft.operationNature }}</p>
+          </div>
+          <div class="review-actions">
+            <button class="secondary-button" type="button" (click)="continueEditingDraft()">Continuar editando</button>
+            <button type="button" disabled title="A emissão será habilitada após a integração e validação do gateway SEFAZ">Emitir NF-e</button>
+          </div>
+        </div>
+
+        <div class="review-warning-list" *ngIf="draftReviewWarnings().length">
+          <strong>Verifique antes da emissão</strong>
+          <ul><li *ngFor="let warning of draftReviewWarnings()">{{ warning }}</li></ul>
+        </div>
+        <p class="review-ready" *ngIf="!draftReviewWarnings().length">Os dados cadastrados estão prontos para a etapa de emissão, quando o gateway SEFAZ estiver integrado.</p>
+
+        <div class="review-parties">
+          <article>
+            <h4>Emitente</h4>
+            <strong>{{ issuer()?.legalName || 'Emitente não cadastrado' }}</strong>
+            <span *ngIf="issuer() as company">CNPJ {{ company.cnpj }} · IE {{ company.stateRegistration }}</span>
+            <span *ngIf="issuer() as company">{{ company.city }}/{{ company.state }}</span>
+          </article>
+          <article>
+            <h4>Destinatário</h4>
+            <strong>{{ selectedCustomer()?.name || draft.recipientName || 'Consumidor final' }}</strong>
+            <span>Documento {{ selectedCustomer()?.document || draft.recipientDocument || 'não informado' }}</span>
+            <span *ngIf="selectedCustomer() as customer">{{ customer.city || 'Cidade pendente' }}/{{ customer.state || 'UF pendente' }} · CEP {{ customer.zipCode || 'pendente' }}</span>
+          </article>
+          <article>
+            <h4>Operação e pagamento</h4>
+            <strong>{{ draft.paymentMode === 'DEFERRED' ? 'A receber' : 'À vista' }}</strong>
+            <span>Frete: {{ draft.freightAmount | currency:'BRL' }} · modalidade {{ draft.freightMode }}</span>
+            <span>Desconto: {{ draft.discountTotal | currency:'BRL' }}</span>
+          </article>
+        </div>
+
+        <div class="review-items">
+          <h4>Itens da nota</h4>
+          <div class="review-item review-item-heading"><span>Nº</span><span>Código</span><span>Produto</span><span>NCM</span><span>CFOP</span><span>Origem</span><span>Qtd.</span><span>Unidade</span><span>Valor unitário</span><span>Total</span></div>
+          <div class="review-item" *ngFor="let line of draftLines(); let i = index">
+            <span>{{ i + 1 }}</span>
+            <span>{{ line.product.id }}</span>
+            <strong>{{ line.product.name }}</strong>
+            <span>{{ line.product.ncm || 'pendente' }}</span>
+            <span>{{ line.product.cfop || 'pendente' }}</span>
+            <span>{{ line.product.taxOrigin ?? 0 }}</span>
+            <span>{{ line.quantity }}</span>
+            <span>{{ line.product.taxUnit || 'UN' }}</span>
+            <span>{{ line.unitPrice | currency:'BRL' }}</span>
+            <strong>{{ (line.quantity * line.unitPrice - line.discount) | currency:'BRL' }}</strong>
+          </div>
+          <div class="review-total"><span>Total da NF-e</span><strong>{{ draft.total | currency:'BRL' }}</strong></div>
+        </div>
+
+        <div class="review-additional" *ngIf="draft.additionalInfo">
+          <h4>Informações adicionais</h4>
+          <p>{{ draft.additionalInfo }}</p>
+        </div>
+        <p class="review-blocked-note">A emissão está indisponível enquanto o gateway estiver simulado. Nenhum dado foi transmitido à SEFAZ.</p>
+      </ng-container>
+    </section>
+
+    <ng-container *ngIf="!isReviewingDraft()">
+    <div class="sale-import-box">
+      <label>
+        Carregar venda do PDV
+        <input name="saleSearch" [ngModel]="saleSearch()" (ngModelChange)="searchSales($event)" placeholder="Digite o nome do cliente ou número da venda">
+      </label>
+      <div class="lookup-results" *ngIf="saleResults().length">
+        <button type="button" class="lookup-option" *ngFor="let sale of saleResults()" (click)="importSale(sale)" [disabled]="isSavingDraft()">
+          Venda #{{ sale.id }} · {{ sale.customerName || 'Consumidor não identificado' }} · {{ sale.total | currency:'BRL' }}
+        </button>
+      </div>
+      <p class="inline-warning">A venda original não será alterada. Cancele-a no PDV depois de carregar para evitar movimentação duplicada do estoque.</p>
+    </div>
+
+    <form class="draft-form" (ngSubmit)="saveDraft()">
+      <label>
+        Natureza da operação
+        <input name="operationNature" [(ngModel)]="draftForm.operationNature" maxlength="60" required>
+      </label>
+      <label>
+        Pagamento
+        <select name="paymentMode" [(ngModel)]="draftForm.paymentMode">
+          <option value="IMMEDIATE">À vista</option>
+          <option value="DEFERRED">A receber</option>
+        </select>
+      </label>
+      <label>
+        Frete
+        <input name="freightAmount" type="number" min="0" step="0.01" [(ngModel)]="draftForm.freightAmount">
+      </label>
+      <label>
+        Modalidade do frete
+        <select name="freightMode" [(ngModel)]="draftForm.freightMode">
+          <option [ngValue]="9">Sem ocorrência de transporte</option>
+          <option [ngValue]="0">Contratação por conta do remetente</option>
+          <option [ngValue]="1">Contratação por conta do destinatário</option>
+          <option [ngValue]="2">Contratação por conta de terceiros</option>
+        </select>
+      </label>
+
+      <label class="lookup-field">
+        Buscar produtos
+        <input name="productSearch" [ngModel]="productSearch()" (ngModelChange)="searchProducts($event)" placeholder="Nome ou código de barras">
+        <span class="lookup-results" *ngIf="productResults().length">
+          <button class="lookup-option" type="button" *ngFor="let product of productResults()" (click)="addDraftProduct(product)">
+            {{ product.name }} · {{ product.price | currency:'BRL' }} · estoque {{ product.stockQty }}
+          </button>
+        </span>
+      </label>
+
+      <label class="lookup-field">
+        Destinatário da NF-e
+        <input name="customerSearch" [ngModel]="customerSearch()" (ngModelChange)="searchCustomers($event)" placeholder="Buscar cliente">
+        <span class="selected-customer" *ngIf="selectedCustomer() as customer">
+          Selecionado: {{ customer.name }}{{ customer.document ? ' · ' + customer.document : '' }}
+          <button class="text-button" type="button" (click)="selectedCustomer.set(null)">Remover</button>
+        </span>
+        <span class="lookup-results" *ngIf="customerResults().length">
+          <button class="lookup-option" type="button" *ngFor="let customer of customerResults()" (click)="selectedCustomer.set(customer); customerResults.set([]); customerSearch.set(customer.name)">
+            {{ customer.name }}{{ customer.document ? ' · ' + customer.document : '' }} · {{ customer.phone }}
+          </button>
+        </span>
+        <small class="lookup-hint">{{ draftForm.paymentMode === 'DEFERRED' ? 'Obrigatório para nota a receber.' : 'Opcional para esta nota à vista.' }}</small>
+      </label>
+
+      <div class="draft-lines" *ngIf="draftLines().length; else noDraftLines">
+        <div class="draft-line draft-line-header">
+          <span>Produto</span><span>Quantidade</span><span>Valor unitário</span><span>Desconto</span><span>Total</span><span></span>
+        </div>
+        <div class="draft-line" *ngFor="let line of draftLines(); let i = index">
+          <span class="draft-product-name">{{ line.product.name }}</span>
+          <input aria-label="Quantidade" type="number" min="1" step="1" [ngModel]="line.quantity" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateDraftLine(i, {quantity: +$event})">
+          <input aria-label="Valor unitário" type="number" min="0" step="0.01" [ngModel]="line.unitPrice" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateDraftLine(i, {unitPrice: +$event})">
+          <input aria-label="Desconto do item" type="number" min="0" step="0.01" [ngModel]="line.discount" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateDraftLine(i, {discount: +$event})">
+          <strong>{{ (line.quantity * line.unitPrice - line.discount) | currency:'BRL' }}</strong>
+          <button class="remove-line" type="button" (click)="removeDraftLine(i)" [attr.aria-label]="'Remover ' + line.product.name">×</button>
+        </div>
+        <div class="draft-total"><span>Total estimado</span><strong>{{ draftTotal | currency:'BRL' }}</strong></div>
+      </div>
+      <p class="inline-warning fiscal-validation-warning" *ngIf="draftFiscalIssues().length">
+        Complete NCM e CFOP nos produtos antes de salvar:
+        <strong *ngFor="let issue of draftFiscalIssues(); let last = last">{{ issue }}<span *ngIf="!last">; </span></strong>
+      </p>
+      <ng-template #noDraftLines><p class="empty-state">Busque e selecione produtos para montar a nota.</p></ng-template>
+      <label class="additional-info">
+        Informações adicionais
+        <textarea name="additionalInfo" [(ngModel)]="draftForm.additionalInfo" rows="3" maxlength="2000"></textarea>
+      </label>
+      <div class="draft-actions">
+        <button type="submit" [disabled]="isSavingDraft() || !draftLines().length || draftFiscalIssues().length > 0">
+          {{ isSavingDraft() ? 'Salvando rascunho...' : 'Salvar rascunho' }}
+        </button>
+        <span>Os códigos fiscais dependem do cadastro fiscal dos produtos e do perfil vigente.</span>
+      </div>
+    </form>
+    <div class="saved-draft" *ngIf="savedDraft() as draft">
+      Editando rascunho: <strong>#{{ draft.id }}</strong> · {{ draft.environment }} · {{ documentStatusLabel(draft.status) }} · {{ draft.total | currency:'BRL' }}
+      <button class="text-button" type="button" (click)="startNewDraft()">Nova NF-e</button>
+    </div>
+    </ng-container>
+    <p class="numbering-hint">O próximo número é uma previsão. A sequência só é reservada no envio e pode mudar se outra nota for emitida antes.</p>
+  </section>
+
+  <ng-container *ngIf="activeTab() === 'company'">
   <section class="panel" *ngIf="config() as currentConfig">
     <div class="section-heading">
       <div>
@@ -151,4 +567,5 @@
       </div>
     </form>
   </section>
+  </ng-container>
 </main>

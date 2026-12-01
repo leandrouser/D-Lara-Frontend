@@ -34,6 +34,7 @@
     "@angular/material": "^20.2.14",
     "@angular/platform-browser": "^20.3.30",
     "@angular/router": "^20.3.30",
+    "@zxing/library": "^0.21.3",
     "@fontsource/roboto": "^5.2.10",
     "material-icons": "^1.13.14",
     "rxjs": "~7.8.0",

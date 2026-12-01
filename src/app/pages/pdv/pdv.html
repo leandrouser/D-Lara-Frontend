@@ -113,10 +113,16 @@
             <mat-icon class="pdv-spin">refresh</mat-icon>
           }
         </div>
+        <button type="button" class="pdv-scan-btn" (click)="openBarcodeScanner()" aria-label="Escanear código de barras" title="Escanear produto">
+          <mat-icon>barcode_scanner</mat-icon>
+          <span>Escanear</span>
+        </button>
         <span class="pdv-prod-search__count">
           {{ totalElements() }} produto{{ totalElements() !== 1 ? 's' : '' }}
         </span>
       </div>
+
+      <app-barcode-scanner (scanned)="onBarcodeScanned($event)" />
 
       <div class="pdv-grid-area">
         <div class="pdv-grid">

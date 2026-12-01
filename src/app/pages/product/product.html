@@ -149,20 +149,21 @@
             <th class="col-category">Categoria</th>
             <th class="col-price right">Preço</th>
             <th class="col-stock">Estoque</th>
+            <th class="col-tax">Dados fiscais</th>
             <th class="col-actions center">Ações</th>
           </tr>
         </thead>
 
         <tbody>
           <tr *ngIf="isLoading() && filteredList().length === 0">
-            <td colspan="8" class="state-cell">
+            <td colspan="9" class="state-cell">
               <mat-icon class="loading-spinner">refresh</mat-icon>
               Carregando produtos...
             </td>
           </tr>
 
           <tr *ngIf="!isLoading() && filteredList().length === 0">
-            <td colspan="8" class="state-cell">
+            <td colspan="9" class="state-cell">
               <mat-icon>search_off</mat-icon>
               <div *ngIf="search().trim().length >= 1">
                 Nenhum produto encontrado para "{{ search() }}"
@@ -267,6 +268,31 @@
                     [class.stock-badge--out]="p.stockQty === 0">
                 <span class="stock-dot"></span>
                 {{ getStockStatus(p) }} ({{ p.stockQty }})
+              </span>
+            </td>
+
+            <td class="col-tax" data-label="Dados fiscais">
+              <div *ngIf="editingProductId() === p.id" class="fiscal-edit-grid">
+                <input class="table-input" aria-label="NCM" placeholder="NCM" maxlength="8"
+                  [ngModel]="editForm().ncm" (ngModelChange)="updateEditFormField('ncm', $event)">
+                <input class="table-input" aria-label="CFOP" placeholder="CFOP" maxlength="4"
+                  [ngModel]="editForm().cfop" (ngModelChange)="updateEditFormField('cfop', $event)">
+                <select class="table-input table-select" aria-label="Origem da mercadoria"
+                  [ngModel]="editForm().taxOrigin" (ngModelChange)="updateEditFormField('taxOrigin', $event === '' ? null : +$event)">
+                  <option value="">Origem</option>
+                  <option *ngFor="let origin of [0,1,2,3,4,5,6,7,8]" [ngValue]="origin">{{ origin }} · {{ origin === 0 ? 'Nacional' : 'Importado/outra origem' }}</option>
+                </select>
+                <select class="table-input table-select" aria-label="Unidade fiscal"
+                  [ngModel]="editForm().taxUnit" (ngModelChange)="updateEditFormField('taxUnit', $event)">
+                  <option *ngFor="let unit of fiscalUnits" [value]="unit.code">{{ unit.label }} ({{ unit.code }})</option>
+                </select>
+                <select class="table-input table-select" aria-label="Perfil tributário"
+                  [ngModel]="editForm().taxProfileId" (ngModelChange)="updateEditFormField('taxProfileId', $event === '' ? null : +$event)">
+                  <option *ngFor="let profile of taxProfiles()" [ngValue]="profile.id" [disabled]="!profile.active">{{ profile.name }} · {{ profile.csosn }}</option>
+                </select>
+              </div>
+              <span *ngIf="editingProductId() !== p.id" class="fiscal-summary" [class.fiscal-incomplete]="!p.ncm || !p.cfop || p.taxOrigin === null || !p.taxUnit">
+                {{ p.ncm || 'NCM pendente' }} · {{ p.cfop || 'CFOP pendente' }} · origem {{ p.taxOrigin ?? '—' }} · {{ p.taxUnit || 'unidade pendente' }}
               </span>
             </td>
 

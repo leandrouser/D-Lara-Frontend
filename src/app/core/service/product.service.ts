@@ -10,6 +10,25 @@ export enum CategoryEnum {
   BORDADO = 'BORDADO',
 }
 
+export const FISCAL_UNITS = [
+  { code: 'UN', label: 'Unidade' },
+  { code: 'PC', label: 'Peça' },
+  { code: 'PCT', label: 'Pacote' },
+  { code: 'CX', label: 'Caixa' },
+  { code: 'FD', label: 'Fardo' },
+  { code: 'KIT', label: 'Kit' },
+  { code: 'PAR', label: 'Par' },
+  { code: 'DZ', label: 'Dúzia' },
+  { code: 'KG', label: 'Quilograma' },
+  { code: 'G', label: 'Grama' },
+  { code: 'L', label: 'Litro' },
+  { code: 'ML', label: 'Mililitro' },
+  { code: 'M', label: 'Metro' },
+  { code: 'M2', label: 'Metro quadrado' },
+  { code: 'M3', label: 'Metro cúbico' },
+  { code: 'RL', label: 'Rolo' }
+] as const;
+
 export interface ProductBulkRequest extends ProductRequest {
   id: number;
 }
@@ -21,6 +40,11 @@ export interface ProductRequest {
   price: number;
   stockQty: number;
   categoryEnum: CategoryEnum;
+  ncm: string;
+  cfop: string;
+  taxOrigin: number | null;
+  taxUnit: string;
+  taxProfileId: number | null;
 }
 
 export interface ProductResponse {
@@ -31,6 +55,11 @@ export interface ProductResponse {
   barcode: string;
   categoryEnum: CategoryEnum;
   stockQty: number;
+  ncm: string | null;
+  cfop: string | null;
+  taxOrigin: number | null;
+  taxUnit: string | null;
+  taxProfileId: number | null;
 }
 
 export interface SpringPage<T> {

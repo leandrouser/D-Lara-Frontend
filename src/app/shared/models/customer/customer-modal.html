@@ -11,6 +11,18 @@
     <form (ngSubmit)="saveCustomer()" class="modal-form">
 
       <div class="form-group">
+        <label for="document">CPF / CNPJ</label>
+        <input type="text" id="document" [attr.inputmode]="documentType() === 'CNPJ' ? 'text' : 'numeric'" autocapitalize="characters" maxlength="18" placeholder="CPF ou CNPJ"
+          [ngModel]="formData().document" (ngModelChange)="updateField('document', $event)" name="document" [disabled]="isLoading()">
+        <small class="hint document-type-hint" *ngIf="documentType() as type">Documento identificado: {{ type }}</small>
+        <button type="button" mat-stroked-button color="primary" class="cnpj-lookup-btn" *ngIf="documentType() === 'CNPJ'" (click)="lookupCnpj()"
+          [disabled]="!canLookupCnpj() || isLookingUpCnpj() || isLoading()">
+          <mat-icon [class.spinning]="isLookingUpCnpj()">{{ isLookingUpCnpj() ? 'autorenew' : 'search' }}</mat-icon>
+          {{ isLookingUpCnpj() ? 'Consultando CNPJ...' : 'Buscar dados do CNPJ' }}
+        </button>
+      </div>
+
+      <div class="form-group">
         <label for="name">Nome *</label>
         <input
           type="text"
@@ -86,6 +98,76 @@
           <span class="label-text">Cliente ativo</span>
         </label>
       </div>
+
+      <section class="customer-fiscal-section">
+        <div class="fiscal-section-heading">
+          <div>
+            <h3>Dados fiscais do destinatário</h3>
+            <p>Preencha os dados necessários para emitir NF-e para este cliente.</p>
+          </div>
+          <span>Opcional no cadastro</span>
+        </div>
+        <div class="customer-fiscal-grid">
+          <div class="form-group">
+            <label for="ieIndicator">Indicador de inscrição estadual</label>
+            <select id="ieIndicator" [ngModel]="formData().ieIndicator" (ngModelChange)="updateField('ieIndicator', $event)" name="ieIndicator" [disabled]="isLoading()">
+              <option [ngValue]="1">Contribuinte ICMS</option>
+              <option [ngValue]="2">Contribuinte isento</option>
+              <option [ngValue]="9">Não contribuinte</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="stateRegistration">Inscrição estadual</label>
+            <input type="text" id="stateRegistration" maxlength="20" [ngModel]="formData().stateRegistration"
+              (ngModelChange)="updateField('stateRegistration', $event)" name="stateRegistration" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" maxlength="100" [ngModel]="formData().email"
+              (ngModelChange)="updateField('email', $event)" name="email" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="zipCode">CEP</label>
+            <input type="text" id="zipCode" inputmode="numeric" maxlength="9" placeholder="00000-000"
+              [ngModel]="formData().zipCode" (ngModelChange)="updateField('zipCode', $event)" name="zipCode" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="street">Logradouro</label>
+            <input type="text" id="street" maxlength="60" [ngModel]="formData().street"
+              (ngModelChange)="updateField('street', $event)" name="street" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="streetNumber">Número</label>
+            <input type="text" id="streetNumber" maxlength="60" [ngModel]="formData().streetNumber"
+              (ngModelChange)="updateField('streetNumber', $event)" name="streetNumber" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="complement">Complemento</label>
+            <input type="text" id="complement" maxlength="60" [ngModel]="formData().complement"
+              (ngModelChange)="updateField('complement', $event)" name="complement" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="district">Bairro</label>
+            <input type="text" id="district" maxlength="60" [ngModel]="formData().district"
+              (ngModelChange)="updateField('district', $event)" name="district" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="city">Município</label>
+            <input type="text" id="city" maxlength="60" [ngModel]="formData().city"
+              (ngModelChange)="updateField('city', $event)" name="city" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="cityIbgeCode">Código IBGE do município</label>
+            <input type="text" id="cityIbgeCode" inputmode="numeric" maxlength="7" placeholder="7 dígitos"
+              [ngModel]="formData().cityIbgeCode" (ngModelChange)="updateField('cityIbgeCode', $event)" name="cityIbgeCode" [disabled]="isLoading()">
+          </div>
+          <div class="form-group">
+            <label for="state">UF</label>
+            <input type="text" id="state" maxlength="2" placeholder="PE"
+              [ngModel]="formData().state" (ngModelChange)="updateField('state', $event)" name="state" [disabled]="isLoading()">
+          </div>
+        </div>
+      </section>
 
       <div class="error-container" *ngIf="errorMessage()">
         <mat-icon>error_outline</mat-icon>

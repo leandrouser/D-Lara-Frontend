@@ -52,6 +52,17 @@ mat-form-field {
   .half-width { flex: 1; }
 }
 
+.fiscal-fields-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 12px 0 0;
+  color: #334155;
+  font-size: 13px;
+
+  span { color: #64748b; font-size: 11px; }
+}
+
 .barcode-feedback {
   margin: -4px 0 6px;
   min-height: 18px;

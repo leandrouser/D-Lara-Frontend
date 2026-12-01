@@ -8,7 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { CategoryEnum, ProductRequest, ProductService } from '../../../core/service/product.service';
+import { CategoryEnum, FISCAL_UNITS, ProductRequest, ProductService } from '../../../core/service/product.service';
+import { FiscalService, FiscalTaxProfile } from '../../../core/service/fiscal.service';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs';
 
 @Component({
@@ -31,10 +32,14 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil } fro
 export class ProductCreateDialogComponent implements OnDestroy {
   dialogRef       = inject(MatDialogRef<ProductCreateDialogComponent>);
   productService  = inject(ProductService);
+  fiscalService = inject(FiscalService);
   snackBar        = inject(MatSnackBar);
 
   isSaving   = false;
   categories = Object.values(CategoryEnum);
+  fiscalUnits = FISCAL_UNITS;
+  taxProfiles: FiscalTaxProfile[] = [];
+  defaultSimpleTaxProfileId: number | null = null;
 
   barcodeExists   = signal(false);
   barcodeChecked  = signal(false);
@@ -67,6 +72,15 @@ export class ProductCreateDialogComponent implements OnDestroy {
     });
 
     this.loadNextId();
+    this.fiscalService.getTaxProfiles().subscribe({
+      next: profiles => {
+        this.taxProfiles = profiles;
+        this.defaultSimpleTaxProfileId = this.findDefaultSimpleProfile(profiles)?.id ?? null;
+        if (this.defaultSimpleTaxProfileId !== null && this.form.taxProfileId === null) {
+          this.form = { ...this.form, taxProfileId: this.defaultSimpleTaxProfileId };
+        }
+      }
+    });
   }
 
   onBarcodeInput(event: Event) {
@@ -85,6 +99,8 @@ export class ProductCreateDialogComponent implements OnDestroy {
       ...this.form,
       price:    Number(this.form.price),
       stockQty: Number(this.form.stockQty),
+      taxOrigin: this.form.taxOrigin === null ? null : Number(this.form.taxOrigin),
+      taxProfileId: this.form.taxProfileId === null ? null : Number(this.form.taxProfileId),
     };
 
     this.productService.create(dataToSend).subscribe({
@@ -136,7 +152,21 @@ export class ProductCreateDialogComponent implements OnDestroy {
       price:        0,
       stockQty:     0,
       categoryEnum: CategoryEnum.CAMA,
+      ncm: '',
+      cfop: '',
+      taxOrigin: 0,
+      taxUnit: 'UN',
+      taxProfileId: this.defaultSimpleTaxProfileId,
     };
+  }
+
+  private findDefaultSimpleProfile(profiles: FiscalTaxProfile[]): FiscalTaxProfile | undefined {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return profiles.find(profile => profile.active
+      && profile.name.toLocaleLowerCase('pt-BR').includes('simples nacional')
+      && profile.validFrom <= today
+      && (!profile.validTo || profile.validTo >= today));
   }
 
   private loadNextId() {
