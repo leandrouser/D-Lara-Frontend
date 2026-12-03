@@ -458,6 +458,8 @@ h2 {
 .review-warning-list ul { margin: 6px 0 0; padding-left: 20px; }
 .review-ready { background: #effaf2; color: #166534; }
 .review-blocked-note { background: #f1f5f9; color: #475569; }
+.preflight-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.preflight-action small { color: #64748b; }
 .preflight-result { border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
 .preflight-result p { margin: 4px 0; }
 .preflight-result small { color: #4b7c5c; }
