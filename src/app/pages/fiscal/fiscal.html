@@ -263,8 +263,14 @@
         </strong>
       </div>
       <p>{{ status.message }}</p>
-      <p class="certificate-identity-warning" *ngIf="status.issuerCnpjMatches === false" role="alert">
-        O CNPJ do certificado não corresponde ao emitente cadastrado. Não envie NF-e para a SEFAZ.
+      <p
+        class="certificate-identity-warning"
+        *ngIf="status.valid && status.issuerCnpjMatches !== true"
+        role="alert">
+        {{ status.issuerCnpjMatches === false
+          ? 'O CNPJ do certificado não corresponde ao emitente cadastrado.'
+          : 'A correspondência do CNPJ não foi confirmada.' }}
+        A assinatura permanece bloqueada; não envie NF-e para a SEFAZ.
       </p>
       <p>Na renovação, substitua o PFX no servidor pelo canal seguro configurado. Esta tela não recebe arquivo ou senha.</p>
       <button
