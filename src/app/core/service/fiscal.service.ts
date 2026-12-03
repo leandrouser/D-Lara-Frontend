@@ -17,6 +17,7 @@ export interface FiscalCertificateStatus {
   expiresAt: string | null;
   daysRemaining: number | null;
   warningDays: number;
+  issuerCnpjMatches: boolean | null;
   message: string;
 }
 

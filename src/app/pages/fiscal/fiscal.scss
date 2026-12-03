@@ -557,6 +557,7 @@ h2 {
   font-weight: 700;
 }
 .certificate-status--valid { border-color: #bbf7d0; background: #f0fdf4; }
+.certificate-status .certificate-identity-warning { color: #991b1b; }
 .certificate-status--valid .certificate-status-badge { background: #dcfce7; color: #166534; }
 .certificate-status--expiring_soon { border-color: #f1c987; background: #fff8e9; }
 .certificate-status--expiring_soon .certificate-status-badge { background: #ffedc2; color: #805310; }

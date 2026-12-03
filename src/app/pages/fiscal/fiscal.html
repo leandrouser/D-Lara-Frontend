@@ -252,7 +252,20 @@
         <span>Dias restantes:</span>
         <strong>{{ status.daysRemaining ?? '—' }}</strong>
       </div>
+      <div>
+        <span>CNPJ do certificado:</span>
+        <strong>
+          {{ status.issuerCnpjMatches === true
+            ? 'Corresponde ao emitente'
+            : status.issuerCnpjMatches === false
+              ? 'Divergente do emitente'
+              : 'Não verificado' }}
+        </strong>
+      </div>
       <p>{{ status.message }}</p>
+      <p class="certificate-identity-warning" *ngIf="status.issuerCnpjMatches === false" role="alert">
+        O CNPJ do certificado não corresponde ao emitente cadastrado. Não envie NF-e para a SEFAZ.
+      </p>
       <p>Na renovação, substitua o PFX no servidor pelo canal seguro configurado. Esta tela não recebe arquivo ou senha.</p>
       <button
         class="secondary-button certificate-refresh"
