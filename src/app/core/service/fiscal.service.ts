@@ -8,8 +8,16 @@ export interface FiscalConfig {
   emissionType: number;
   cancellationWindowHours: number;
   cceWarningHours: number;
-  certificatePath: string | null;
-  certificateValidUntil: string | null;
+}
+
+export interface FiscalCertificateStatus {
+  status: 'NOT_CONFIGURED' | 'INVALID' | 'NOT_YET_VALID' | 'EXPIRED' | 'EXPIRING_SOON' | 'VALID';
+  configured: boolean;
+  valid: boolean;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+  warningDays: number;
+  message: string;
 }
 
 export interface FiscalIssuer {
@@ -107,6 +115,13 @@ export interface FiscalDraftDocument {
   total: number;
   number: number | null;
   series: number;
+  protocol: string | null;
+  cStat: number | null;
+  xMotivo: string | null;
+  accessKey: string | null;
+  authorizedAt: string | null;
+  canceledAt: string | null;
+  issuedAt: string | null;
   sourceSaleId: number | null;
   customerId: number | null;
   recipientName: string | null;
@@ -118,8 +133,6 @@ export interface FiscalDraftDocument {
   paymentMode: 'IMMEDIATE' | 'DEFERRED';
   paidAmount: number;
   additionalInfo: string | null;
-  accessKey: string | null;
-  xMotivo: string | null;
   createdAt: string;
   updatedAt: string;
   items: FiscalDocumentItem[];
@@ -129,12 +142,34 @@ export interface FiscalDraftLine extends FiscalDraftItemRequest {
   product: ProductResponse;
 }
 
+export interface FiscalEvent {
+  id: number;
+  eventType: 'QUERY' | 'CANCEL' | 'CORRECTION' | 'INUTILIZATION' | string;
+  documentId: number | null;
+  environment: 'HOMOLOGATION' | 'PRODUCTION';
+  series: number | null;
+  numberFrom: number | null;
+  numberTo: number | null;
+  sequenceNumber: number | null;
+  justification: string | null;
+  status: string;
+  protocol: string | null;
+  cStat: number | null;
+  xMotivo: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FiscalService {
   private api = inject(ApiService);
 
   getConfig() {
     return this.api.get<FiscalConfig>('fiscal/config');
+  }
+
+  getCertificateStatus() {
+    return this.api.get<FiscalCertificateStatus>('fiscal/certificate-status');
   }
 
   getIssuers() {
@@ -187,5 +222,29 @@ export class FiscalService {
 
   loadSaleAsDraft(saleId: number, request: FiscalDraftRequest) {
     return this.api.post<FiscalDraftDocument>(`fiscal/documents/draft/from-sale/${saleId}`, request);
+  }
+
+  authorizeDocument(id: number) {
+    return this.api.post<FiscalDraftDocument>(`fiscal/documents/${id}/authorize`, {});
+  }
+
+  queryDocument(id: number) {
+    return this.api.post<FiscalEvent>(`fiscal/documents/${id}/query`, {});
+  }
+
+  cancelDocument(id: number, justification: string) {
+    return this.api.post<FiscalEvent>(`fiscal/documents/${id}/cancel`, { justification });
+  }
+
+  sendCorrectionLetter(id: number, correctionText: string) {
+    return this.api.post<FiscalEvent>(`fiscal/documents/${id}/correction-letters`, { correctionText });
+  }
+
+  getDocumentEvents(id: number) {
+    return this.api.get<FiscalEvent[]>(`fiscal/documents/${id}/events`);
+  }
+
+  getDocumentXml(id: number, type: 'AUTHORIZED' | 'SENT' = 'AUTHORIZED') {
+    return this.api.getBlob(`fiscal/documents/${id}/xml?type=${type}`);
   }
 }

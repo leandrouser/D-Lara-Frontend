@@ -22,7 +22,14 @@
   },
   "private": true,
   "overrides": {
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "@angular/cli": {
+      "pacote": {
+        "glob": "^14.0.6",
+        "minimatch": "^11.0.10",
+        "tar": "^8.0.5"
+      }
+    }
   },
   "dependencies": {
     "@angular/animations": "^20.3.30",

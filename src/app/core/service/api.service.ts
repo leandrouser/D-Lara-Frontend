@@ -20,6 +20,13 @@ export class ApiService {
     return this.http.post<T>(`${this.apiUrl}/${endpoint}`, body);
   }
 
+  getBlob(endpoint: string) {
+    return this.http.get(`${this.apiUrl}/${endpoint}`, {
+      observe: 'response',
+      responseType: 'blob'
+    });
+  }
+
   put<T>(endpoint: string, body: any) {
     return this.http.put<T>(`${this.apiUrl}/${endpoint}`, body);
   }

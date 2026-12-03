@@ -62,6 +62,62 @@ export interface ProductResponse {
   taxProfileId: number | null;
 }
 
+export interface PurchaseInvoicePreviewItem {
+  description: string;
+  ncm: string | null;
+  commercialUnit: string;
+  commercialQuantity: number;
+  tributaryUnit: string | null;
+  taxOrigin: number | null;
+  existingProducts: PurchaseProductMatch[];
+}
+
+export interface PurchaseProductMatch {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  stockQty: number;
+  categoryEnum: CategoryEnum | null;
+  ncm: string | null;
+  cfop: string | null;
+  taxOrigin: number | null;
+  taxUnit: string | null;
+  taxProfileId: number | null;
+}
+
+export interface PurchaseInvoiceImportItem {
+  existingProductId: number | null;
+  forceCreateNew: boolean;
+  sourceName: string;
+  sourceNcm: string | null;
+  sourceUnit: string;
+  name: string;
+  description: string;
+  price: number;
+  categoryEnum: CategoryEnum;
+  ncm: string;
+  cfop: string;
+  taxOrigin: number | null;
+  taxUnit: string;
+  taxProfileId: number | null;
+  quantityReceived: number;
+}
+
+export interface PurchaseInvoiceImportRequest {
+  accessKey: string;
+  items: PurchaseInvoiceImportItem[];
+}
+
+export interface PurchaseInvoicePreview {
+  accessKey: string;
+  invoiceNumber: string | null;
+  series: string | null;
+  issuedAt: string | null;
+  supplierName: string | null;
+  items: PurchaseInvoicePreviewItem[];
+}
+
 export interface SpringPage<T> {
   content: T[];
   pageable: {
@@ -102,6 +158,19 @@ export class ProductService {
 
   create(data: ProductRequest): Observable<ProductResponse> {
     return this.http.post<ProductResponse>(this.apiUrl, data);
+  }
+
+  previewPurchaseXml(file: File): Observable<PurchaseInvoicePreview> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http.post<PurchaseInvoicePreview>(
+      `${this.apiUrl}/purchase-xml/preview`,
+      formData
+    );
+  }
+
+  importPurchaseInvoice(request: PurchaseInvoiceImportRequest): Observable<ProductResponse[]> {
+    return this.http.post<ProductResponse[]>(`${this.apiUrl}/purchase-xml/import`, request);
   }
 
   update(id: number, data: ProductRequest): Observable<ProductResponse> {

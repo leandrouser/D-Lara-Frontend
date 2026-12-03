@@ -9,10 +9,12 @@ import { CustomerResponse, CustomerService } from '../../core/service/customer.s
 import { SaleResponse, SaleService } from '../../core/service/sale.service';
 import {
   FiscalConfig,
+  FiscalCertificateStatus,
   FiscalDraftDocument,
   FiscalDraftLine,
   FiscalDraftRequest,
   FiscalDocumentSummary,
+  FiscalEvent,
   FiscalService,
   FiscalIssuer,
   FiscalIssuerRequest,
@@ -35,6 +37,9 @@ export class Fiscal implements OnInit {
   activeTab = signal<'company' | 'emission'>('emission');
 
   config = signal<FiscalConfig | null>(null);
+  certificateStatus = signal<FiscalCertificateStatus | null>(null);
+  isLoadingCertificateStatus = signal(false);
+  certificateStatusError = signal('');
   documentSummary = signal<FiscalDocumentSummary | null>(null);
   profiles = signal<FiscalTaxProfile[]>([]);
   isLoading = signal(false);
@@ -45,7 +50,9 @@ export class Fiscal implements OnInit {
   isLoadingDocuments = signal(false);
   isLoadingDocument = signal(false);
   isLoadingNextDocumentNumber = signal(false);
+  isProcessingDocument = signal(false);
   nextDocumentNumber = signal<number | null>(null);
+  documentEvents = signal<FiscalEvent[]>([]);
   documents = signal<FiscalDraftDocument[]>([]);
   documentsError = signal('');
   documentSearch = signal('');
@@ -123,6 +130,7 @@ export class Fiscal implements OnInit {
 
   load(): void {
     this.loadDocuments();
+    this.loadCertificateStatus();
     this.isLoading.set(true);
     this.errorMessage.set('');
     forkJoin({
@@ -168,6 +176,32 @@ export class Fiscal implements OnInit {
     });
   }
 
+  loadCertificateStatus(): void {
+    this.isLoadingCertificateStatus.set(true);
+    this.certificateStatusError.set('');
+    this.fiscalService.getCertificateStatus().subscribe({
+      next: status => {
+        this.certificateStatus.set(status);
+        this.isLoadingCertificateStatus.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.certificateStatusError.set(this.getErrorMessage(error));
+        this.isLoadingCertificateStatus.set(false);
+      }
+    });
+  }
+
+  certificateStatusLabel(status: FiscalCertificateStatus['status']): string {
+    switch (status) {
+      case 'NOT_CONFIGURED': return 'Não configurado';
+      case 'INVALID': return 'Não validado';
+      case 'NOT_YET_VALID': return 'Ainda não válido';
+      case 'EXPIRED': return 'Expirado';
+      case 'EXPIRING_SOON': return 'Vence em breve';
+      case 'VALID': return 'Válido';
+    }
+  }
+
   loadDocuments(): void {
     this.isLoadingDocuments.set(true);
     this.documentsError.set('');
@@ -198,8 +232,8 @@ export class Fiscal implements OnInit {
   }
 
   openDocument(document: FiscalDraftDocument): void {
-    if (!['DRAFT', 'REJECTED'].includes(document.status)) {
-      this.errorMessage.set('Somente rascunhos ou notas rejeitadas podem ser reabertos para edição.');
+    if (!['DRAFT', 'REJECTED', 'SIGNED', 'SENT', 'AUTHORIZED', 'DENIED', 'CANCELED'].includes(document.status)) {
+      this.errorMessage.set('Este documento fiscal não pode ser aberto para consulta ou operação.');
       return;
     }
     this.isLoadingDocument.set(true);
@@ -236,9 +270,11 @@ export class Fiscal implements OnInit {
               additionalInfo: details.additionalInfo ?? ''
             };
             this.savedDraft.set(details);
+            this.isReviewingDraft.set(!['DRAFT', 'REJECTED'].includes(details.status));
             if (!details.number) {
               this.loadNextDocumentNumber(details.environment === 'PRODUCTION' ? 'PRODUCTION' : 'HOMOLOGATION');
             }
+            this.loadDocumentEvents(details.id);
             this.successMessage.set(`Rascunho #${details.id} carregado para edição.`);
             this.isLoadingDocument.set(false);
           },
@@ -251,6 +287,115 @@ export class Fiscal implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.errorMessage.set(this.getErrorMessage(error));
         this.isLoadingDocument.set(false);
+      }
+    });
+  }
+
+  private loadDocumentEvents(id: number): void {
+    this.fiscalService.getDocumentEvents(id).subscribe({
+      next: events => this.documentEvents.set(events),
+      error: () => this.documentEvents.set([])
+    });
+  }
+
+  authorizeDocument(): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    if (this.draftReviewWarnings().length) {
+      this.errorMessage.set('Corrija os dados fiscais destacados antes da autorização.');
+      return;
+    }
+    if (!window.confirm('Confirmar envio da NF-e para autorização na SEFAZ?')) return;
+
+    this.isProcessingDocument.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.fiscalService.authorizeDocument(draft.id).subscribe({
+      next: document => {
+        this.savedDraft.set(document);
+        this.successMessage.set(document.status === 'AUTHORIZED'
+          ? 'NF-e autorizada pela SEFAZ.'
+          : 'A emissão não foi autorizada. Consulte o motivo retornado.');
+        this.loadDocumentEvents(document.id);
+        this.load();
+        this.isProcessingDocument.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isProcessingDocument.set(false);
+      }
+    });
+  }
+
+  queryDocument(): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    this.processDocumentEvent(this.fiscalService.queryDocument(draft.id));
+  }
+
+  cancelDocument(): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    const justification = window.prompt('Informe a justificativa do cancelamento (mínimo 15 caracteres):');
+    if (justification === null) return;
+    if (justification.trim().length < 15) {
+      this.errorMessage.set('A justificativa do cancelamento deve possuir pelo menos 15 caracteres.');
+      return;
+    }
+    if (!window.confirm('Confirmar o cancelamento da NF-e?')) return;
+    this.processDocumentEvent(this.fiscalService.cancelDocument(draft.id, justification.trim()));
+  }
+
+  sendCorrectionLetter(): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    const correctionText = window.prompt('Informe o texto da carta de correção:');
+    if (correctionText === null) return;
+    if (correctionText.trim().length < 15) {
+      this.errorMessage.set('O texto da carta de correção deve possuir pelo menos 15 caracteres.');
+      return;
+    }
+    this.processDocumentEvent(this.fiscalService.sendCorrectionLetter(draft.id, correctionText.trim()));
+  }
+
+  downloadDocumentXml(type: 'AUTHORIZED' | 'SENT' = 'AUTHORIZED'): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    this.fiscalService.getDocumentXml(draft.id, type).subscribe({
+      next: response => {
+        const disposition = response.headers.get('content-disposition') ?? '';
+        const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+        const filename = filenameMatch?.[1] ?? `nfe-${draft.id}-${type.toLowerCase()}.xml`;
+        const url = URL.createObjectURL(response.body as Blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: HttpErrorResponse) => this.errorMessage.set(this.getErrorMessage(error))
+    });
+  }
+
+  private processDocumentEvent(eventRequest: ReturnType<FiscalService['queryDocument']>): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    this.isProcessingDocument.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    eventRequest.subscribe({
+      next: event => {
+        this.documentEvents.update(events => [event, ...events]);
+        this.successMessage.set(`Evento fiscal registrado: ${event.status}${event.xMotivo ? ' · ' + event.xMotivo : ''}.`);
+        this.fiscalService.getDocument(draft.id).subscribe({
+          next: document => this.savedDraft.set(document),
+          error: () => undefined
+        });
+        this.isProcessingDocument.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isProcessingDocument.set(false);
       }
     });
   }

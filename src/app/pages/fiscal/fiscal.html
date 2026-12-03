@@ -141,10 +141,9 @@
             <td>{{ document.total | currency:'BRL' }}</td>
             <td>{{ document.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
             <td>
-              <button class="secondary-button document-open-button" type="button" *ngIf="document.status === 'DRAFT' || document.status === 'REJECTED'" (click)="openDocument(document)" [disabled]="isLoadingDocument()">
-                {{ isLoadingDocument() ? 'Abrindo...' : 'Continuar edição' }}
+              <button class="secondary-button document-open-button" type="button" (click)="openDocument(document)" [disabled]="isLoadingDocument()">
+                {{ isLoadingDocument() ? 'Abrindo...' : ((document.status === 'DRAFT' || document.status === 'REJECTED') ? 'Continuar edição' : 'Consultar') }}
               </button>
-              <span class="read-only-document" *ngIf="document.status !== 'DRAFT' && document.status !== 'REJECTED'">Consulta</span>
             </td>
           </tr>
         </tbody>
@@ -237,15 +236,34 @@
         </button>
       </div>
     </form>
-    <div class="certificate-status" *ngIf="config() as currentConfig">
+    <div
+      class="certificate-status"
+      *ngIf="certificateStatus() as status"
+      [ngClass]="'certificate-status--' + status.status.toLowerCase()">
       <div>
         <strong>Certificado A1</strong>
-        <span>{{ currentConfig.certificatePath ? 'Caminho cadastrado no servidor' : 'Ainda não configurado no servidor' }}</span>
+        <span class="certificate-status-badge">{{ certificateStatusLabel(status.status) }}</span>
       </div>
-      <div *ngIf="currentConfig.certificatePath"><span>Arquivo:</span> <code>{{ currentConfig.certificatePath }}</code></div>
-      <div><span>Validade informada:</span> <strong>{{ currentConfig.certificateValidUntil ? (currentConfig.certificateValidUntil | date:'dd/MM/yyyy') : 'não informada' }}</strong></div>
-      <p>O arquivo .pfx e a senha são configurados diretamente no servidor; não são enviados por esta tela.</p>
+      <div>
+        <span>Validade do certificado:</span>
+        <strong>{{ status.expiresAt ? (status.expiresAt | date:'dd/MM/yyyy') : 'indisponível' }}</strong>
+      </div>
+      <div>
+        <span>Dias restantes:</span>
+        <strong>{{ status.daysRemaining ?? '—' }}</strong>
+      </div>
+      <p>{{ status.message }}</p>
+      <p>Na renovação, substitua o PFX no servidor pelo canal seguro configurado. Esta tela não recebe arquivo ou senha.</p>
+      <button
+        class="secondary-button certificate-refresh"
+        type="button"
+        (click)="loadCertificateStatus()"
+        [disabled]="isLoadingCertificateStatus()">
+        {{ isLoadingCertificateStatus() ? 'Verificando...' : 'Verificar certificado' }}
+      </button>
     </div>
+    <p class="feedback error" *ngIf="certificateStatusError()" role="alert">{{ certificateStatusError() }}</p>
+    <p class="loading" *ngIf="isLoadingCertificateStatus() && !certificateStatus()">Consultando certificado...</p>
   </section>
 
   <section class="panel draft-panel" *ngIf="activeTab() === 'emission'" role="tabpanel" id="panel-emission" aria-labelledby="tab-emission" tabindex="0">
@@ -274,7 +292,16 @@
           </div>
           <div class="review-actions">
             <button class="secondary-button" type="button" (click)="continueEditingDraft()">Continuar editando</button>
-            <button type="button" disabled title="A emissão será habilitada após a integração e validação do gateway SEFAZ">Emitir NF-e</button>
+            <button
+              type="button"
+              (click)="authorizeDocument()"
+              [disabled]="isProcessingDocument() || draft.status !== 'DRAFT' || config()?.switchPosition === 'DISABLED' || draftReviewWarnings().length > 0">
+              {{ isProcessingDocument() ? 'Processando...' : 'Autorizar NF-e' }}
+            </button>
+            <button type="button" class="secondary-button" (click)="queryDocument()" [disabled]="isProcessingDocument() || !draft.accessKey">Consultar</button>
+            <button type="button" class="secondary-button" (click)="cancelDocument()" [disabled]="isProcessingDocument() || draft.status !== 'AUTHORIZED'">Cancelar</button>
+            <button type="button" class="secondary-button" (click)="sendCorrectionLetter()" [disabled]="isProcessingDocument() || draft.status !== 'AUTHORIZED'">CC-e</button>
+            <button type="button" class="secondary-button" (click)="downloadDocumentXml('AUTHORIZED')" [disabled]="draft.status !== 'AUTHORIZED'">Baixar XML</button>
           </div>
         </div>
 
@@ -327,7 +354,19 @@
           <h4>Informações adicionais</h4>
           <p>{{ draft.additionalInfo }}</p>
         </div>
-        <p class="review-blocked-note">A emissão está indisponível enquanto o gateway estiver simulado. Nenhum dado foi transmitido à SEFAZ.</p>
+        <section class="review-events" *ngIf="documentEvents().length">
+          <h4>Eventos fiscais</h4>
+          <div class="review-event" *ngFor="let event of documentEvents()">
+            <span><strong>{{ event.eventType }}</strong> · {{ event.status }}</span>
+            <span *ngIf="event.protocol">Protocolo {{ event.protocol }}</span>
+            <span *ngIf="event.xMotivo">{{ event.xMotivo }}</span>
+            <small>{{ event.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          </div>
+        </section>
+        <p class="review-blocked-note">
+          A autorização continua bloqueada pelo backend enquanto o gateway estiver simulado.
+          Os campos "Consultar", "Cancelar", "CC-e" e "Baixar XML" dependem de um documento autorizado.
+        </p>
       </ng-container>
     </section>
 

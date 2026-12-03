@@ -6,6 +6,8 @@
       <p class="subtitle">Gerencie o catálogo de produtos</p>
     </div>
     <div class="header-actions">
+      <input #purchaseXmlInput type="file" accept=".xml,text/xml,application/xml"
+        (change)="onPurchaseXmlSelected($event)" hidden>
       <button
         (click)="toggleBulkEdit()"
         class="btn"
@@ -15,6 +17,12 @@
       </button>
       <button *ngIf="isBulkEditing()" (click)="saveAllChanges()" class="btn btn-success">
         <mat-icon>save</mat-icon> Salvar tudo
+      </button>
+      <button *ngIf="!isBulkEditing()" class="btn" type="button"
+        [disabled]="purchaseXmlLoading() || purchaseSaveLoading()"
+        (click)="purchaseXmlInput.click()">
+        <mat-icon>{{ purchaseXmlLoading() ? 'hourglass_empty' : 'upload_file' }}</mat-icon>
+        {{ purchaseXmlLoading() ? 'Lendo XML...' : 'Importar nota' }}
       </button>
       <button *ngIf="!isBulkEditing()" (click)="openModal()" class="btn btn-primary">
         <mat-icon>add</mat-icon> Novo produto
@@ -77,6 +85,168 @@
       <div class="metric-sub">produtos</div>
     </div>
   </div>
+
+  <p *ngIf="purchaseXmlLoading()" class="purchase-import-status" role="status">
+      Validando e lendo os itens da nota...
+  </p>
+  <p *ngIf="purchaseXmlError()" class="purchase-import-error" role="alert">
+      {{ purchaseXmlError() }}
+  </p>
+
+  <ng-container *ngIf="purchaseInvoicePreview() as preview">
+      <div class="purchase-invoice-summary">
+        <strong>NF-e {{ preview.invoiceNumber || '—' }}</strong>
+        <span>{{ preview.supplierName || 'Fornecedor não informado' }}</span>
+        <span *ngIf="preview.issuedAt">Emitida em {{ preview.issuedAt | date:'dd/MM/yyyy' }}</span>
+        <span>{{ preview.items.length }} item(ns)</span>
+      </div>
+
+      <p class="purchase-review-note">
+        A quantidade e a unidade vêm de qCom/uCom. Produtos com nome, NCM e unidade iguais recebem a soma no
+        estoque existente; CFOP de venda inicia em 5.102. Preço de venda e categoria precisam ser revisados.
+      </p>
+      <p *ngIf="purchaseSaveSummary()" class="purchase-save-summary"
+        [class.purchase-save-summary--error]="purchaseSaveHasErrors()" role="status">
+        {{ purchaseSaveSummary() }}
+      </p>
+
+      <div class="purchase-items-table-wrapper">
+        <table class="purchase-items-table" aria-label="Itens da nota de compra para revisão">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Produto existente</th>
+              <th>Nome do produto *</th>
+              <th>Descrição</th>
+              <th>NCM</th>
+              <th>CFOP venda</th>
+              <th>Unidade XML</th>
+              <th>Origem</th>
+              <th>Categoria *</th>
+              <th>Preço de venda *</th>
+              <th>Qtd. compra</th>
+              <th>Estoque atual</th>
+              <th>Novo estoque</th>
+              <th>Perfil tributário</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of purchaseDrafts(); let i = index"
+                [class.purchase-item-saved]="item.saveStatus === 'saved'">
+              <td>{{ i + 1 }}</td>
+              <td class="purchase-match-cell">
+                <span *ngIf="item.matchState === 'new'">Novo produto</span>
+                <span *ngIf="item.matchState === 'existing'">
+                  Produto #{{ item.existingProductId }}
+                </span>
+                <select *ngIf="item.matchState === 'needs-review'"
+                  class="purchase-table-input purchase-table-select"
+                  aria-label="Selecionar produto existente para somar estoque"
+                  [ngModel]="item.existingProductId"
+                  (ngModelChange)="selectPurchaseMatch(i, $event)"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+                  <option [ngValue]="null">Selecione...</option>
+                  <option [ngValue]="0">Cadastrar novo produto</option>
+                  <option *ngFor="let match of item.matchingProducts" [ngValue]="match.id">
+                    #{{ match.id }} · {{ match.name }} (estoque {{ match.stockQty }})
+                  </option>
+                </select>
+              </td>
+              <td>
+                <input class="purchase-table-input" aria-label="Nome do produto" maxlength="50"
+                  [ngModel]="item.name" (ngModelChange)="updatePurchaseDraft(i, { name: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <input class="purchase-table-input" aria-label="Descrição" maxlength="500"
+                  [ngModel]="item.description" (ngModelChange)="updatePurchaseDraft(i, { description: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <input class="purchase-table-input text-mono" aria-label="NCM" maxlength="8" inputmode="numeric"
+                  [ngModel]="item.ncm" (ngModelChange)="updatePurchaseDraft(i, { ncm: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <input class="purchase-table-input text-mono" aria-label="CFOP de venda" maxlength="4" inputmode="numeric"
+                  [ngModel]="item.cfop" (ngModelChange)="updatePurchaseDraft(i, { cfop: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <input class="purchase-table-input" aria-label="Unidade fiscal do XML" maxlength="6"
+                  [ngModel]="item.taxUnit" (ngModelChange)="updatePurchaseDraft(i, { taxUnit: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <select class="purchase-table-input purchase-table-select" aria-label="Origem da mercadoria"
+                  [ngModel]="item.taxOrigin"
+                  (ngModelChange)="updatePurchaseDraft(i, { taxOrigin: $event === null || $event === '' ? null : +$event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+                  <option [ngValue]="null">Selecione</option>
+                  <option *ngFor="let origin of [0,1,2,3,4,5,6,7,8]" [ngValue]="origin">{{ origin }}</option>
+                </select>
+              </td>
+              <td>
+                <select class="purchase-table-input purchase-table-select" aria-label="Categoria do produto"
+                  [ngModel]="item.categoryEnum" (ngModelChange)="updatePurchaseDraft(i, { categoryEnum: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+                  <option [ngValue]="''">Selecione</option>
+                  <option *ngFor="let category of categoriesWithoutBordado" [ngValue]="category">
+                    {{ getCategoryLabel(category) }}
+                  </option>
+                </select>
+              </td>
+              <td>
+                <input class="purchase-table-input text-mono" aria-label="Preço de venda" type="number"
+                  min="0" step="0.01" [ngModel]="item.price"
+                  (ngModelChange)="updatePurchaseDraft(i, { price: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>
+                <input class="purchase-table-input text-mono" aria-label="Quantidade comercial recebida" type="number"
+                  min="1" step="1" [ngModel]="item.quantityReceived"
+                  (ngModelChange)="updatePurchaseDraft(i, { quantityReceived: $event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+              </td>
+              <td>{{ item.currentStock }}</td>
+              <td>{{ item.currentStock + item.quantityReceived }}</td>
+              <td>
+                <select class="purchase-table-input purchase-table-select" aria-label="Perfil tributário"
+                  [ngModel]="item.taxProfileId"
+                  (ngModelChange)="updatePurchaseDraft(i, { taxProfileId: $event === null || $event === '' ? null : +$event })"
+                  [disabled]="item.saveStatus === 'saved' || purchaseSaveLoading()">
+                  <option [ngValue]="null">Sem perfil</option>
+                  <option *ngFor="let profile of taxProfiles()" [ngValue]="profile.id"
+                    [disabled]="!profile.active">
+                    {{ profile.name }} · {{ profile.csosn }}
+                  </option>
+                </select>
+              </td>
+              <td class="purchase-item-status">
+                <span [class.purchase-status-saved]="item.saveStatus === 'saved'"
+                  [class.purchase-status-error]="item.saveStatus === 'error'">
+                  {{ item.saveStatus === 'saved' ? 'Salvo' : item.saveStatus === 'saving' ? 'Salvando...' : item.saveStatus === 'error' ? 'Erro' : 'Pendente' }}
+                </span>
+                <small *ngIf="getPurchaseDraftValidationMessage(item)" class="purchase-field-error">
+                  {{ getPurchaseDraftValidationMessage(item) }}
+                </small>
+                <small *ngIf="item.saveError" class="purchase-field-error">{{ item.saveError }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="purchase-import-actions" *ngIf="purchaseDrafts().length">
+        <span>{{ purchasePendingCount() }} produto(s) pendente(s) de salvamento</span>
+        <button class="btn btn-success" type="button" (click)="savePurchaseDrafts()"
+          [disabled]="!canSavePurchaseDrafts()">
+          <mat-icon>{{ purchaseSaveLoading() ? 'hourglass_empty' : 'save' }}</mat-icon>
+          {{ purchaseSaveLoading() ? 'Salvando...' : purchasePendingCount() ? 'Salvar todos os produtos' : 'Todos salvos' }}
+        </button>
+      </div>
+  </ng-container>
 
   <div class="toolbar">
     <div class="search-box">
@@ -291,8 +461,8 @@
                   <option *ngFor="let profile of taxProfiles()" [ngValue]="profile.id" [disabled]="!profile.active">{{ profile.name }} · {{ profile.csosn }}</option>
                 </select>
               </div>
-              <span *ngIf="editingProductId() !== p.id" class="fiscal-summary" [class.fiscal-incomplete]="!p.ncm || !p.cfop || p.taxOrigin === null || !p.taxUnit">
-                {{ p.ncm || 'NCM pendente' }} · {{ p.cfop || 'CFOP pendente' }} · origem {{ p.taxOrigin ?? '—' }} · {{ p.taxUnit || 'unidade pendente' }}
+              <span *ngIf="editingProductId() !== p.id" class="fiscal-summary" [class.fiscal-incomplete]="!p.ncm || (!p.cfop && !canSuggestCfop(p)) || p.taxOrigin === null || !p.taxUnit">
+                {{ p.ncm || 'NCM pendente' }} · {{ p.cfop || (canSuggestCfop(p) ? 'CFOP por UF do destinatário' : 'CFOP pendente') }} · origem {{ p.taxOrigin ?? '—' }} · {{ p.taxUnit || 'unidade pendente' }}
               </span>
             </td>
 

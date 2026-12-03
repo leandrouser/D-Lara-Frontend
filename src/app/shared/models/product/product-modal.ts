@@ -8,7 +8,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { CategoryEnum, FISCAL_UNITS, ProductRequest, ProductService } from '../../../core/service/product.service';
+import {
+  CategoryEnum,
+  FISCAL_UNITS,
+  ProductRequest,
+  ProductService,
+} from '../../../core/service/product.service';
 import { FiscalService, FiscalTaxProfile } from '../../../core/service/fiscal.service';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs';
 

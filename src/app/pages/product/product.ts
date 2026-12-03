@@ -3,13 +3,55 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { debounceTime, distinctUntilChanged, Subject, switchMap, tap } from 'rxjs';
-import { ProductService, ProductResponse, CategoryEnum, ProductRequest, Page, ProductBulkRequest, FISCAL_UNITS } from '../../core/service/product.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
+import {
+  ProductService,
+  ProductResponse,
+  CategoryEnum,
+  ProductRequest,
+  Page,
+  ProductBulkRequest,
+  FISCAL_UNITS,
+  PurchaseInvoicePreview,
+  PurchaseInvoiceImportItem,
+  PurchaseProductMatch,
+} from '../../core/service/product.service';
 import { ProductCreateDialogComponent } from '../../shared/models/product/product-modal';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { FiscalService, FiscalTaxProfile } from '../../core/service/fiscal.service';
 
 type ProductState = 'idle' | 'loading' | 'success' | 'error';
+type PurchaseDraftStatus = 'pending' | 'saving' | 'saved' | 'error';
+
+interface PurchaseProductDraft {
+  sourceName: string;
+  sourceNcm: string | null;
+  sourceUnit: string;
+  invoiceTaxOrigin: number | null;
+  matchingProducts: PurchaseProductMatch[];
+  matchState: 'new' | 'existing' | 'needs-review';
+  existingProductId: number | null;
+  currentStock: number;
+  quantityReceived: number;
+  name: string;
+  description: string;
+  price: number | null;
+  categoryEnum: CategoryEnum | '';
+  ncm: string;
+  cfop: string;
+  taxOrigin: number | null;
+  taxUnit: string;
+  taxProfileId: number | null;
+  saveStatus: PurchaseDraftStatus;
+  saveError: string;
+}
 
 @Component({
   selector: 'app-product',
@@ -32,6 +74,20 @@ export class Product implements OnInit {
   taxProfiles = signal<FiscalTaxProfile[]>([]);
   defaultSimpleTaxProfileId = signal<number | null>(null);
   fiscalUnits = FISCAL_UNITS;
+  purchaseXmlLoading = signal(false);
+  purchaseXmlError = signal('');
+  purchaseInvoicePreview = signal<PurchaseInvoicePreview | null>(null);
+  purchaseDrafts = signal<PurchaseProductDraft[]>([]);
+  purchaseSaveLoading = signal(false);
+  purchaseSaveSummary = signal('');
+  purchaseSaveHasErrors = signal(false);
+  purchasePendingCount = computed(() => this.purchaseDrafts()
+    .filter(draft => draft.saveStatus !== 'saved').length);
+  canSavePurchaseDrafts = computed(() => !this.purchaseSaveLoading()
+    && this.purchasePendingCount() > 0
+    && this.purchaseDrafts()
+      .filter(draft => draft.saveStatus !== 'saved')
+      .every(draft => !this.getPurchaseDraftValidationMessage(draft)));
 
   isBulkEditing = signal(false);
   serverPage = signal<Page<ProductResponse> | null>(null);
@@ -235,10 +291,70 @@ export class Product implements OnInit {
     return Math.min(this.currentPage() * this.itemsPerPage(), this.totalItems());
   }
 
+  onPurchaseXmlSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const hasUnsavedDrafts = this.purchaseDrafts().some(draft => draft.saveStatus !== 'saved');
+    if (hasUnsavedDrafts && !window.confirm(
+      'Há produtos da nota atual que ainda não foram salvos. Deseja descartá-los e importar outro XML?'
+    )) {
+      return;
+    }
+
+    this.purchaseXmlLoading.set(true);
+    this.purchaseXmlError.set('');
+    this.purchaseSaveSummary.set('');
+    this.purchaseSaveHasErrors.set(false);
+    this.purchaseInvoicePreview.set(null);
+    this.purchaseDrafts.set([]);
+    this.api.previewPurchaseXml(file).subscribe({
+      next: preview => {
+        this.purchaseInvoicePreview.set(preview);
+        this.purchaseDrafts.set(preview.items.map(item => {
+          const matchedProduct = item.existingProducts.length === 1
+            ? item.existingProducts[0]
+            : null;
+          return {
+            sourceName: item.description,
+            sourceNcm: item.ncm,
+            sourceUnit: item.commercialUnit,
+            invoiceTaxOrigin: item.taxOrigin,
+            matchingProducts: item.existingProducts,
+            matchState: item.existingProducts.length === 0
+              ? 'new'
+              : item.existingProducts.length === 1 ? 'existing' : 'needs-review',
+            existingProductId: matchedProduct?.id ?? null,
+            currentStock: matchedProduct?.stockQty ?? 0,
+            quantityReceived: item.commercialQuantity,
+            name: matchedProduct?.name ?? item.description,
+            description: matchedProduct?.description ?? item.description,
+            price: matchedProduct?.price ?? null,
+            categoryEnum: matchedProduct?.categoryEnum ?? '',
+            ncm: matchedProduct?.ncm ?? item.ncm ?? '',
+            cfop: matchedProduct?.cfop || '5102',
+            taxOrigin: matchedProduct?.taxOrigin ?? item.taxOrigin,
+            taxUnit: item.commercialUnit,
+            taxProfileId: matchedProduct?.taxProfileId ?? this.defaultSimpleTaxProfileId(),
+            saveStatus: 'pending',
+            saveError: '',
+          };
+        }));
+        this.purchaseXmlLoading.set(false);
+      },
+      error: error => {
+        this.purchaseXmlError.set(this.getPurchaseXmlErrorMessage(error));
+        this.purchaseXmlLoading.set(false);
+      },
+    });
+  }
+
   openModal() {
     const dialogRef = this.dialog.open(ProductCreateDialogComponent, {
       width: '680px',
-      disableClose: true
+      disableClose: true,
     });
 
     dialogRef.afterClosed().subscribe((result: ProductRequest | undefined) => {
@@ -246,6 +362,71 @@ export class Product implements OnInit {
         this.createProduct(result);
       }
     });
+  }
+
+  selectPurchaseMatch(index: number, productId: number | null) {
+    const draft = this.purchaseDrafts()[index];
+    if (!draft || draft.saveStatus === 'saved') return;
+
+    if (productId === null) {
+      this.updatePurchaseDraft(index, {
+        ...this.newPurchaseProductValues(draft),
+        matchState: 'needs-review',
+        existingProductId: null,
+        currentStock: 0,
+      });
+      return;
+    }
+
+    if (productId === 0) {
+      this.updatePurchaseDraft(index, {
+        ...this.newPurchaseProductValues(draft),
+        matchState: 'new',
+        existingProductId: null,
+        currentStock: 0,
+      });
+      return;
+    }
+
+    const match = draft.matchingProducts.find(product => product.id === productId);
+    if (!match) return;
+    this.updatePurchaseDraft(index, {
+      matchState: 'existing',
+      existingProductId: match.id,
+      currentStock: match.stockQty,
+      name: match.name,
+      description: match.description ?? draft.sourceName,
+      price: match.price,
+      categoryEnum: match.categoryEnum ?? '',
+      ncm: match.ncm ?? draft.sourceNcm ?? '',
+      cfop: match.cfop || '5102',
+      taxOrigin: match.taxOrigin ?? draft.invoiceTaxOrigin,
+      taxUnit: draft.sourceUnit,
+      taxProfileId: match.taxProfileId ?? this.defaultSimpleTaxProfileId(),
+    });
+  }
+
+  private newPurchaseProductValues(draft: PurchaseProductDraft) {
+    return {
+      name: draft.sourceName,
+      description: draft.sourceName,
+      price: null,
+      categoryEnum: '' as const,
+      ncm: draft.sourceNcm ?? '',
+      cfop: '5102',
+      taxOrigin: draft.invoiceTaxOrigin,
+      taxUnit: draft.sourceUnit,
+      taxProfileId: this.defaultSimpleTaxProfileId(),
+    };
+  }
+
+  private getPurchaseXmlErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse
+      && typeof error.error?.message === 'string'
+      && error.error.message.trim()) {
+      return error.error.message;
+    }
+    return 'Não foi possível ler o XML de compra.';
   }
 
   createProduct(data: ProductRequest) {
@@ -391,6 +572,11 @@ export class Product implements OnInit {
     return labels[category] || category;
   }
 
+  canSuggestCfop(product: ProductResponse): boolean {
+    const profileId = product.taxProfileId ?? this.defaultSimpleTaxProfileId();
+    return this.taxProfiles().some(profile => profile.id === profileId && profile.csosn === '102');
+  }
+
   getCategoryIcon(category: CategoryEnum): string {
     const icons = {
       [CategoryEnum.CAMA]:    'bed',
@@ -441,9 +627,124 @@ saveAllChanges() {
   }
 
   updateEditFormField(field: string, value: any) {
-  this.editForm.update(prev => ({
-    ...prev,
-    [field]: value
-  }));
-}
+    this.editForm.update(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  }
+
+  updatePurchaseDraft(index: number, changes: Partial<PurchaseProductDraft>) {
+    this.purchaseDrafts.update(drafts => drafts.map((draft, draftIndex) => {
+      if (draftIndex !== index || draft.saveStatus === 'saved') return draft;
+      return {
+        ...draft,
+        ...changes,
+        saveStatus: changes.saveStatus
+          ?? (draft.saveStatus === 'error' ? 'pending' : draft.saveStatus),
+        saveError: changes.saveError ?? '',
+      };
+    }));
+    this.purchaseSaveSummary.set('');
+    this.purchaseSaveHasErrors.set(false);
+  }
+
+  getPurchaseDraftValidationMessage(draft: PurchaseProductDraft): string {
+    if (draft.matchState === 'needs-review') {
+      return 'Selecione qual produto existente receberá o estoque.';
+    }
+    if (draft.matchState === 'existing' && draft.existingProductId === null) {
+      return 'Selecione um produto existente válido.';
+    }
+    if (!draft.name.trim()) return 'Informe o nome do produto.';
+    if (draft.name.trim().length > 50) return 'O nome do produto deve ter no máximo 50 caracteres.';
+    if (!draft.categoryEnum) return 'Selecione uma categoria.';
+    if (draft.price === null || !Number.isFinite(draft.price) || draft.price < 0) {
+      return 'Informe um preço de venda válido.';
+    }
+    if (!Number.isInteger(draft.quantityReceived) || draft.quantityReceived <= 0) {
+      return 'A quantidade recebida deve ser um inteiro maior que zero.';
+    }
+    if (!Number.isSafeInteger(draft.currentStock + draft.quantityReceived)) {
+      return 'A soma do estoque excede o limite suportado.';
+    }
+    if (draft.ncm && !/^\d{8}$/.test(draft.ncm.trim())) return 'NCM deve ter 8 dígitos.';
+    if (draft.cfop && !/^\d{4}$/.test(draft.cfop.trim())) return 'CFOP deve ter 4 dígitos.';
+    if (draft.taxOrigin !== null
+      && (!Number.isInteger(draft.taxOrigin) || draft.taxOrigin < 0 || draft.taxOrigin > 8)) {
+      return 'Selecione uma origem válida.';
+    }
+    if (!draft.taxUnit.trim()) return 'Selecione uma unidade fiscal.';
+    return '';
+  }
+
+  savePurchaseDrafts() {
+    const pending = this.purchaseDrafts()
+      .map((draft, index) => ({ draft, index }))
+      .filter(({ draft }) => draft.saveStatus !== 'saved');
+    const preview = this.purchaseInvoicePreview();
+    if (!preview || !pending.length
+      || pending.some(({ draft }) => this.getPurchaseDraftValidationMessage(draft))) {
+      return;
+    }
+
+    const items = pending.map(({ draft }) => this.toPurchaseImportItem(draft));
+    this.purchaseSaveSummary.set('');
+    this.purchaseSaveHasErrors.set(false);
+    this.purchaseSaveLoading.set(true);
+    pending.forEach(({ index }) => this.updatePurchaseDraft(index, { saveStatus: 'saving' }));
+    this.api.importPurchaseInvoice({ accessKey: preview.accessKey, items }).subscribe({
+      next: () => {
+        pending.forEach(({ index }) => this.updatePurchaseDraft(index, { saveStatus: 'saved' }));
+        this.purchaseSaveSummary.set(
+          'Importação concluída. Os produtos foram atualizados e o estoque foi somado pela quantidade da nota.'
+        );
+        this.loadPage();
+        this.purchaseSaveLoading.set(false);
+      },
+      error: error => {
+        const message = this.getPurchaseSaveErrorMessage(error);
+        pending.forEach(({ index }) => this.updatePurchaseDraft(index, {
+          saveStatus: 'error',
+          saveError: message,
+        }));
+        this.purchaseSaveSummary.set(message);
+        this.purchaseSaveHasErrors.set(true);
+        this.purchaseSaveLoading.set(false);
+      },
+    });
+  }
+
+  private toPurchaseImportItem(draft: PurchaseProductDraft): PurchaseInvoiceImportItem {
+    if (!draft.categoryEnum || draft.price === null
+      || draft.matchState === 'needs-review'
+      || (draft.matchState === 'existing' && draft.existingProductId === null)) {
+      throw new Error('O item da nota não passou pela validação antes de salvar.');
+    }
+    return {
+      existingProductId: draft.matchState === 'existing' ? draft.existingProductId : null,
+      forceCreateNew: draft.matchState === 'new' && draft.matchingProducts.length > 1,
+      sourceName: draft.sourceName,
+      sourceNcm: draft.sourceNcm,
+      sourceUnit: draft.sourceUnit,
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      price: draft.price,
+      categoryEnum: draft.categoryEnum,
+      ncm: draft.ncm.trim(),
+      cfop: draft.cfop.trim(),
+      taxOrigin: draft.taxOrigin,
+      taxUnit: draft.taxUnit.trim(),
+      taxProfileId: draft.taxProfileId,
+      quantityReceived: draft.quantityReceived,
+    };
+  }
+
+  private getPurchaseSaveErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse
+      && typeof error.error?.message === 'string'
+      && error.error.message.trim()) {
+      return error.error.message;
+    }
+    return 'Não foi possível salvar este produto. Revise os dados e tente novamente.';
+  }
 }

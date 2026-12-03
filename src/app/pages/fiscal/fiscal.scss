@@ -457,6 +457,10 @@ h2 {
 .review-warning-list ul { margin: 6px 0 0; padding-left: 20px; }
 .review-ready { background: #effaf2; color: #166534; }
 .review-blocked-note { background: #f1f5f9; color: #475569; }
+.review-events { display: grid; gap: 8px; }
+.review-events h4 { margin: 0; color: #334155; font-size: 13px; }
+.review-event { display: grid; grid-template-columns: minmax(140px, 1fr) repeat(2, minmax(120px, 1fr)) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #475569; font-size: 12px; }
+.review-event small { color: #94a3b8; }
 .review-parties { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .review-parties article { display: grid; gap: 5px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
 .review-parties h4,
@@ -542,8 +546,27 @@ h2 {
 
 .certificate-status > div { display: flex; flex-direction: column; gap: 4px; }
 .certificate-status > div:first-child strong { color: #1e293b; font-size: 13px; }
-.certificate-status code { overflow-wrap: anywhere; color: #334155; }
 .certificate-status p { grid-column: 1 / -1; margin: 0; color: #64748b; }
+.certificate-status .certificate-status-badge {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.certificate-status--valid { border-color: #bbf7d0; background: #f0fdf4; }
+.certificate-status--valid .certificate-status-badge { background: #dcfce7; color: #166534; }
+.certificate-status--expiring_soon { border-color: #f1c987; background: #fff8e9; }
+.certificate-status--expiring_soon .certificate-status-badge { background: #ffedc2; color: #805310; }
+.certificate-status--expired,
+.certificate-status--invalid,
+.certificate-status--not_yet_valid { border-color: #fecaca; background: #fff7f7; }
+.certificate-status--expired .certificate-status-badge,
+.certificate-status--invalid .certificate-status-badge,
+.certificate-status--not_yet_valid .certificate-status-badge { background: #fee2e2; color: #991b1b; }
+.certificate-refresh { justify-self: start; }
 
 label {
   display: flex;
@@ -706,6 +729,7 @@ th {
   .review-parties { grid-template-columns: 1fr; }
   .review-topline { align-items: flex-start; flex-direction: column; }
   .review-actions { flex-wrap: wrap; }
+  .review-event { grid-template-columns: 1fr; }
 
   .reason-field {
     grid-column: auto;
