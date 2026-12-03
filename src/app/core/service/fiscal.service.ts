@@ -139,6 +139,14 @@ export interface FiscalDraftDocument {
   items: FiscalDocumentItem[];
 }
 
+export interface FiscalHomologationPreflightResponse {
+  documentId: number;
+  environment: 'HOMOLOGATION';
+  numberPreview: number;
+  signedXmlAndSchemaValidated: boolean;
+  message: string;
+}
+
 export interface FiscalDraftLine extends FiscalDraftItemRequest {
   product: ProductResponse;
 }
@@ -227,6 +235,10 @@ export class FiscalService {
 
   authorizeDocument(id: number) {
     return this.api.post<FiscalDraftDocument>(`fiscal/documents/${id}/authorize`, {});
+  }
+
+  preflightDocument(id: number) {
+    return this.api.post<FiscalHomologationPreflightResponse>(`fiscal/documents/${id}/preflight`, {});
   }
 
   queryDocument(id: number) {

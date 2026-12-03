@@ -13,6 +13,7 @@ import {
   FiscalDraftDocument,
   FiscalDraftLine,
   FiscalDraftRequest,
+  FiscalHomologationPreflightResponse,
   FiscalDocumentSummary,
   FiscalEvent,
   FiscalService,
@@ -51,6 +52,8 @@ export class Fiscal implements OnInit {
   isLoadingDocument = signal(false);
   isLoadingNextDocumentNumber = signal(false);
   isProcessingDocument = signal(false);
+  isPreflightingDocument = signal(false);
+  preflightResult = signal<FiscalHomologationPreflightResponse | null>(null);
   nextDocumentNumber = signal<number | null>(null);
   documentEvents = signal<FiscalEvent[]>([]);
   documents = signal<FiscalDraftDocument[]>([]);
@@ -238,6 +241,7 @@ export class Fiscal implements OnInit {
     }
     this.isLoadingDocument.set(true);
     this.isReviewingDraft.set(false);
+    this.preflightResult.set(null);
     this.errorMessage.set('');
     this.fiscalService.getDocument(document.id).subscribe({
       next: details => {
@@ -308,6 +312,7 @@ export class Fiscal implements OnInit {
     if (!window.confirm('Confirmar envio da NF-e para autorização na SEFAZ?')) return;
 
     this.isProcessingDocument.set(true);
+    this.preflightResult.set(null);
     this.errorMessage.set('');
     this.successMessage.set('');
     this.fiscalService.authorizeDocument(draft.id).subscribe({
@@ -323,6 +328,30 @@ export class Fiscal implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.errorMessage.set(this.getErrorMessage(error));
         this.isProcessingDocument.set(false);
+      }
+    });
+  }
+
+  preflightDocument(): void {
+    const draft = this.savedDraft();
+    if (!draft) return;
+    if (draft.environment !== 'HOMOLOGATION' || !['DRAFT', 'REJECTED'].includes(draft.status)) {
+      this.errorMessage.set('A pré-validação está disponível somente para rascunhos de homologação.');
+      return;
+    }
+
+    this.isPreflightingDocument.set(true);
+    this.preflightResult.set(null);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.fiscalService.preflightDocument(draft.id).subscribe({
+      next: result => {
+        this.preflightResult.set(result);
+        this.isPreflightingDocument.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isPreflightingDocument.set(false);
       }
     });
   }
@@ -627,6 +656,7 @@ export class Fiscal implements OnInit {
   private onDraftSaved(draft: FiscalDraftDocument, message: string): void {
     this.savedDraft.set(draft);
     this.isReviewingDraft.set(true);
+    this.preflightResult.set(null);
     this.successMessage.set(message);
     this.isSavingDraft.set(false);
     this.load();
@@ -635,6 +665,7 @@ export class Fiscal implements OnInit {
   startNewDraft(): void {
     this.savedDraft.set(null);
     this.isReviewingDraft.set(false);
+    this.preflightResult.set(null);
     const environment = this.config()?.switchPosition;
     this.loadNextDocumentNumber(environment === 'PRODUCTION' ? 'PRODUCTION' : 'HOMOLOGATION');
     this.draftLines.set([]);
@@ -645,6 +676,7 @@ export class Fiscal implements OnInit {
 
   continueEditingDraft(): void {
     this.isReviewingDraft.set(false);
+    this.preflightResult.set(null);
   }
 
   saveConfig(): void {

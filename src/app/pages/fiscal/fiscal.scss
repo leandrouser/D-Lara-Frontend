@@ -452,11 +452,15 @@ h2 {
 .review-actions button:disabled { cursor: not-allowed; opacity: .55; }
 .review-warning-list,
 .review-ready,
-.review-blocked-note { margin: 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+.review-blocked-note,
+.preflight-result { margin: 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
 .review-warning-list { border: 1px solid #f2d39b; background: #fff8e8; color: #805310; }
 .review-warning-list ul { margin: 6px 0 0; padding-left: 20px; }
 .review-ready { background: #effaf2; color: #166534; }
 .review-blocked-note { background: #f1f5f9; color: #475569; }
+.preflight-result { border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
+.preflight-result p { margin: 4px 0; }
+.preflight-result small { color: #4b7c5c; }
 .review-events { display: grid; gap: 8px; }
 .review-events h4 { margin: 0; color: #334155; font-size: 13px; }
 .review-event { display: grid; grid-template-columns: minmax(140px, 1fr) repeat(2, minmax(120px, 1fr)) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #475569; font-size: 12px; }

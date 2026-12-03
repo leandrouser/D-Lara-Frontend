@@ -310,11 +310,19 @@
             <p>Série {{ draft.series }} · {{ draft.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }} · {{ draft.operationNature }}</p>
           </div>
           <div class="review-actions">
-            <button class="secondary-button" type="button" (click)="continueEditingDraft()">Continuar editando</button>
+            <button class="secondary-button" type="button" (click)="continueEditingDraft()" [disabled]="isPreflightingDocument()">Continuar editando</button>
+            <button
+              *ngIf="draft.environment === 'HOMOLOGATION'"
+              class="secondary-button"
+              type="button"
+              (click)="preflightDocument()"
+              [disabled]="isProcessingDocument() || isPreflightingDocument() || (draft.status !== 'DRAFT' && draft.status !== 'REJECTED') || config()?.switchPosition !== 'HOMOLOGATION'">
+              {{ isPreflightingDocument() ? 'Validando...' : 'Validar homologação (sem enviar)' }}
+            </button>
             <button
               type="button"
               (click)="authorizeDocument()"
-              [disabled]="isProcessingDocument() || draft.status !== 'DRAFT' || config()?.switchPosition === 'DISABLED' || draftReviewWarnings().length > 0">
+              [disabled]="isProcessingDocument() || isPreflightingDocument() || draft.status !== 'DRAFT' || config()?.switchPosition === 'DISABLED' || draftReviewWarnings().length > 0">
               {{ isProcessingDocument() ? 'Processando...' : 'Autorizar NF-e' }}
             </button>
             <button type="button" class="secondary-button" (click)="queryDocument()" [disabled]="isProcessingDocument() || !draft.accessKey">Consultar</button>
@@ -322,6 +330,12 @@
             <button type="button" class="secondary-button" (click)="sendCorrectionLetter()" [disabled]="isProcessingDocument() || draft.status !== 'AUTHORIZED'">CC-e</button>
             <button type="button" class="secondary-button" (click)="downloadDocumentXml('AUTHORIZED')" [disabled]="draft.status !== 'AUTHORIZED'">Baixar XML</button>
           </div>
+        </div>
+
+        <div class="preflight-result" *ngIf="preflightResult() as result" role="status">
+          <strong>{{ result.signedXmlAndSchemaValidated ? 'Assinatura e XSD validados' : 'Pré-validação incompleta' }}</strong>
+          <p>{{ result.message }}</p>
+          <small>Homologação · número previsto {{ result.numberPreview }} · nenhum XML foi enviado ou salvo.</small>
         </div>
 
         <div class="review-warning-list" *ngIf="draftReviewWarnings().length">
