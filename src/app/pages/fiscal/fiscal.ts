@@ -413,8 +413,13 @@ export class Fiscal implements OnInit {
     const cnpj = form.cnpj.replace(/\D/g, '');
     const zipCode = form.zipCode.replace(/\D/g, '');
     const cityIbgeCode = form.cityIbgeCode.replace(/\D/g, '');
-    if (cnpj.length !== 14 || zipCode.length !== 8 || cityIbgeCode.length !== 7 || form.state.trim().length !== 2) {
-      this.errorMessage.set('Confira o CNPJ (14 dígitos), CEP (8 dígitos), código IBGE (7 dígitos) e UF (2 letras).');
+    const validationErrors: string[] = [];
+    if (cnpj.length !== 14) validationErrors.push(`CNPJ: ${cnpj.length}/14 dígitos`);
+    if (zipCode.length !== 8) validationErrors.push(`CEP: ${zipCode.length}/8 dígitos`);
+    if (cityIbgeCode.length !== 7) validationErrors.push(`código IBGE: ${cityIbgeCode.length}/7 dígitos`);
+    if (!/^[a-zA-Z]{2}$/.test(form.state.trim())) validationErrors.push('UF: informe duas letras');
+    if (validationErrors.length) {
+      this.errorMessage.set(`Confira ${validationErrors.join('; ')}. A pontuação é desconsiderada.`);
       return;
     }
     if ([form.stateRegistration, form.legalName, form.street, form.streetNumber, form.district, form.city, form.state]
