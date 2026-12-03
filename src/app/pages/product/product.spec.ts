@@ -57,10 +57,11 @@ describe('Product purchase XML drafts', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj<ProductService>(
       'ProductService',
-      ['create', 'searchPaged', 'previewPurchaseXml', 'importPurchaseInvoice']
+      ['create', 'searchPaged', 'previewPurchaseXml', 'importPurchaseInvoice', 'updateBulk']
     );
     api.searchPaged.and.returnValue(of(emptyPage));
     api.previewPurchaseXml.and.returnValue(of(preview));
+    api.updateBulk.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       providers: [
@@ -166,6 +167,64 @@ describe('Product purchase XML drafts', () => {
       quantityReceived: 3,
       price: 25,
     }));
+  });
+
+  it('allows editing and submits fiscal fields during bulk product editing', () => {
+    const product: ProductResponse = {
+      id: 8,
+      name: 'Toalha',
+      description: 'Toalha de mesa',
+      price: 25,
+      barcode: '123',
+      categoryEnum: CategoryEnum.MESA,
+      stockQty: 6,
+      ncm: null,
+      cfop: null,
+      taxOrigin: null,
+      taxUnit: null,
+      taxProfileId: null,
+    };
+    api.searchPaged.and.returnValue(of({ ...emptyPage, content: [product] }));
+    const fixture = TestBed.createComponent(Product);
+    fixture.detectChanges();
+    fixture.componentInstance.isBulkEditing.set(true);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const ncm = root.querySelector<HTMLInputElement>('input[aria-label="NCM"]');
+    const cfop = root.querySelector<HTMLInputElement>('input[aria-label="CFOP"]');
+    const origin = root.querySelector<HTMLSelectElement>('select[aria-label="Origem da mercadoria"]');
+    const unit = root.querySelector<HTMLSelectElement>('select[aria-label="Unidade fiscal"]');
+    const profile = root.querySelector<HTMLSelectElement>('select[aria-label="Perfil tributário"]');
+    expect(ncm).not.toBeNull();
+    expect(cfop).not.toBeNull();
+    expect(origin).not.toBeNull();
+    expect(unit).not.toBeNull();
+    expect(profile).not.toBeNull();
+
+    ncm!.value = '61091000';
+    ncm!.dispatchEvent(new Event('input'));
+    cfop!.value = '5102';
+    cfop!.dispatchEvent(new Event('input'));
+    const importedOrigin = Array.from(origin!.options)
+      .find(option => option.textContent?.includes('1 ·'));
+    origin!.value = importedOrigin!.value;
+    origin!.dispatchEvent(new Event('change'));
+    unit!.value = 'PC';
+    unit!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    spyOn(window, 'alert');
+    fixture.componentInstance.saveAllChanges();
+
+    expect(api.updateBulk).toHaveBeenCalledWith([jasmine.objectContaining({
+      id: 8,
+      ncm: '61091000',
+      cfop: '5102',
+      taxOrigin: 1,
+      taxUnit: 'PC',
+      taxProfileId: null,
+    })]);
   });
 
   it('sends an explicit create-new choice for ambiguous matches', () => {

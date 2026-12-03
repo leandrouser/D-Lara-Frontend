@@ -442,26 +442,32 @@
             </td>
 
             <td class="col-tax" data-label="Dados fiscais">
-              <div *ngIf="editingProductId() === p.id" class="fiscal-edit-grid">
+              <div *ngIf="editingProductId() === p.id || isBulkEditing()" class="fiscal-edit-grid">
                 <input class="table-input" aria-label="NCM" placeholder="NCM" maxlength="8"
-                  [ngModel]="editForm().ncm" (ngModelChange)="updateEditFormField('ncm', $event)">
+                  [ngModel]="isBulkEditing() ? p.ncm : editForm().ncm"
+                  (ngModelChange)="isBulkEditing() ? (p.ncm = $event) : updateEditFormField('ncm', $event)">
                 <input class="table-input" aria-label="CFOP" placeholder="CFOP" maxlength="4"
-                  [ngModel]="editForm().cfop" (ngModelChange)="updateEditFormField('cfop', $event)">
+                  [ngModel]="isBulkEditing() ? p.cfop : editForm().cfop"
+                  (ngModelChange)="isBulkEditing() ? (p.cfop = $event) : updateEditFormField('cfop', $event)">
                 <select class="table-input table-select" aria-label="Origem da mercadoria"
-                  [ngModel]="editForm().taxOrigin" (ngModelChange)="updateEditFormField('taxOrigin', $event === '' ? null : +$event)">
-                  <option value="">Origem</option>
+                  [ngModel]="isBulkEditing() ? p.taxOrigin : editForm().taxOrigin"
+                  (ngModelChange)="isBulkEditing() ? (p.taxOrigin = $event === null || $event === '' ? null : +$event) : updateEditFormField('taxOrigin', $event === null || $event === '' ? null : +$event)">
+                  <option [ngValue]="null">Origem</option>
                   <option *ngFor="let origin of [0,1,2,3,4,5,6,7,8]" [ngValue]="origin">{{ origin }} · {{ origin === 0 ? 'Nacional' : 'Importado/outra origem' }}</option>
                 </select>
                 <select class="table-input table-select" aria-label="Unidade fiscal"
-                  [ngModel]="editForm().taxUnit" (ngModelChange)="updateEditFormField('taxUnit', $event)">
+                  [ngModel]="isBulkEditing() ? (p.taxUnit || 'UN') : editForm().taxUnit"
+                  (ngModelChange)="isBulkEditing() ? (p.taxUnit = $event) : updateEditFormField('taxUnit', $event)">
                   <option *ngFor="let unit of fiscalUnits" [value]="unit.code">{{ unit.label }} ({{ unit.code }})</option>
                 </select>
                 <select class="table-input table-select" aria-label="Perfil tributário"
-                  [ngModel]="editForm().taxProfileId" (ngModelChange)="updateEditFormField('taxProfileId', $event === '' ? null : +$event)">
+                  [ngModel]="isBulkEditing() ? p.taxProfileId : editForm().taxProfileId"
+                  (ngModelChange)="isBulkEditing() ? (p.taxProfileId = $event === null || $event === '' ? null : +$event) : updateEditFormField('taxProfileId', $event === null || $event === '' ? null : +$event)">
+                  <option [ngValue]="null">Sem perfil</option>
                   <option *ngFor="let profile of taxProfiles()" [ngValue]="profile.id" [disabled]="!profile.active">{{ profile.name }} · {{ profile.csosn }}</option>
                 </select>
               </div>
-              <span *ngIf="editingProductId() !== p.id" class="fiscal-summary" [class.fiscal-incomplete]="!p.ncm || (!p.cfop && !canSuggestCfop(p)) || p.taxOrigin === null || !p.taxUnit">
+              <span *ngIf="editingProductId() !== p.id && !isBulkEditing()" class="fiscal-summary" [class.fiscal-incomplete]="!p.ncm || (!p.cfop && !canSuggestCfop(p)) || p.taxOrigin === null || !p.taxUnit">
                 {{ p.ncm || 'NCM pendente' }} · {{ p.cfop || (canSuggestCfop(p) ? 'CFOP por UF do destinatário' : 'CFOP pendente') }} · origem {{ p.taxOrigin ?? '—' }} · {{ p.taxUnit || 'unidade pendente' }}
               </span>
             </td>
