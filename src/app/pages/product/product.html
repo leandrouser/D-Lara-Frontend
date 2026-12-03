@@ -447,7 +447,7 @@
                   [ngModel]="isBulkEditing() ? p.ncm : editForm().ncm"
                   (ngModelChange)="isBulkEditing() ? (p.ncm = $event) : updateEditFormField('ncm', $event)">
                 <input class="table-input" aria-label="CFOP" placeholder="CFOP" maxlength="4"
-                  [ngModel]="isBulkEditing() ? p.cfop : editForm().cfop"
+                  [ngModel]="isBulkEditing() ? (p.cfop ?? '5102') : editForm().cfop"
                   (ngModelChange)="isBulkEditing() ? (p.cfop = $event) : updateEditFormField('cfop', $event)">
                 <select class="table-input table-select" aria-label="Origem da mercadoria"
                   [ngModel]="isBulkEditing() ? p.taxOrigin : editForm().taxOrigin"

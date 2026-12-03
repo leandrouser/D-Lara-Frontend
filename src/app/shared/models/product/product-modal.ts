@@ -158,7 +158,7 @@ export class ProductCreateDialogComponent implements OnDestroy {
       stockQty:     0,
       categoryEnum: CategoryEnum.CAMA,
       ncm: '',
-      cfop: '',
+      cfop: '5102',
       taxOrigin: 0,
       taxUnit: 'UN',
       taxProfileId: this.defaultSimpleTaxProfileId,

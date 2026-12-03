@@ -107,7 +107,7 @@ export class Product implements OnInit {
     price: 0,
     stockQty: 0,
     ncm: '',
-    cfop: '',
+    cfop: '5102',
     taxOrigin: 0 as number | null,
     taxUnit: 'UN',
     taxProfileId: null as number | null
@@ -466,7 +466,7 @@ export class Product implements OnInit {
       price: product.price,
       stockQty: product.stockQty,
       ncm: product.ncm || '',
-      cfop: product.cfop || '',
+      cfop: product.cfop || '5102',
       taxOrigin: product.taxOrigin ?? 0,
       taxUnit: product.taxUnit || 'UN',
       taxProfileId: product.taxProfileId ?? this.defaultSimpleTaxProfileId()
@@ -483,7 +483,7 @@ export class Product implements OnInit {
       price: 0,
       stockQty: 0,
       ncm: '',
-      cfop: '',
+      cfop: '5102',
       taxOrigin: 0,
       taxUnit: 'UN',
       taxProfileId: null
@@ -606,7 +606,7 @@ saveAllChanges() {
     barcode: p.barcode,
     categoryEnum: p.categoryEnum,
     ncm: p.ncm || '',
-    cfop: p.cfop || '',
+    cfop: p.cfop ?? '5102',
     taxOrigin: p.taxOrigin,
     taxUnit: p.taxUnit || 'UN',
     taxProfileId: p.taxProfileId

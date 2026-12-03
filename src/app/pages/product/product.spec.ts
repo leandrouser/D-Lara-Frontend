@@ -169,6 +169,25 @@ describe('Product purchase XML drafts', () => {
     }));
   });
 
+  it('uses CFOP 5102 by default when editing a product without a fixed CFOP', () => {
+    component.startEditing({
+      id: 8,
+      name: 'Toalha',
+      description: 'Toalha de mesa',
+      price: 25,
+      barcode: '123',
+      categoryEnum: CategoryEnum.MESA,
+      stockQty: 6,
+      ncm: '63026000',
+      cfop: null,
+      taxOrigin: 0,
+      taxUnit: 'PC',
+      taxProfileId: null,
+    });
+
+    expect(component.editForm().cfop).toBe('5102');
+  });
+
   it('allows editing and submits fiscal fields during bulk product editing', () => {
     const product: ProductResponse = {
       id: 8,
