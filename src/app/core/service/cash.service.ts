@@ -143,6 +143,23 @@ export interface CashMovementReportFilter {
   dateTo?: string;
 }
 
+export interface PaymentMethodRevenueRow {
+  year: number;
+  month: number;
+  paymentMethodId: number;
+  methodCode: string;
+  methodName: string;
+  sales: number;
+  receivables: number;
+  adjustments: number;
+  net: number;
+}
+
+export interface PaymentMethodRevenueFilter {
+  dateFrom: string;
+  dateTo: string;
+}
+
 export interface CashReviewConfirmationRequest {
   observation?: string;
 }
@@ -309,6 +326,12 @@ export class CashService {
 
   getMovementReport(filter: CashMovementReportFilter = {}): Observable<CashMovementResponse[]> {
     return this.http.get<CashMovementResponse[]>(`${this.apiUrl}/reports/movements`, {
+      params: this.cleanParams(filter)
+    });
+  }
+
+  getPaymentMethodRevenue(filter: PaymentMethodRevenueFilter): Observable<PaymentMethodRevenueRow[]> {
+    return this.http.get<PaymentMethodRevenueRow[]>(`${this.apiUrl}/reports/payment-methods`, {
       params: this.cleanParams(filter)
     });
   }

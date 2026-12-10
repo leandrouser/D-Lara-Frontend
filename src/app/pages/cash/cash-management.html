@@ -693,6 +693,83 @@
           </div>
         </section>
       </div>
+
+      <section class="rv-section">
+        <h3>Faturamento por método de pagamento</h3>
+
+        <div class="report-toolbar rv-toolbar">
+          <label>De
+            <input type="month" [ngModel]="revenueFromMonth()" (ngModelChange)="revenueFromMonth.set($event)">
+          </label>
+          <label>Até
+            <input type="month" [ngModel]="revenueToMonth()" (ngModelChange)="revenueToMonth.set($event)">
+          </label>
+          <label>Exibir
+            <select [ngModel]="revenueView()" (ngModelChange)="revenueView.set($event)">
+              @for (v of revenueViews; track v.value) {
+                <option [value]="v.value">{{ v.label }}</option>
+              }
+            </select>
+          </label>
+          <button class="btn-action export" (click)="loadRevenue()" [disabled]="isRevenueLoading()">
+            <mat-icon>search</mat-icon> Filtrar
+          </button>
+          <button class="btn-action export" (click)="exportRevenueCsv()" [disabled]="!revenueRows().length">
+            <mat-icon>download</mat-icon> CSV
+          </button>
+        </div>
+
+        @if (isRevenueLoading()) {
+          <div class="empty-state"><mat-spinner diameter="28"></mat-spinner></div>
+        } @else if (revenueRows().length) {
+          <div class="table-container">
+            <table class="cash-table">
+              <thead>
+                <tr>
+                  <th>Mês</th>
+                  @for (m of revenueMethods(); track m.id) {
+                    <th class="rv-num">{{ m.name }}</th>
+                  }
+                  <th class="rv-num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of revenuePivot(); track row.key) {
+                  <tr>
+                    <td>{{ row.label }}</td>
+                    @for (m of revenueMethods(); track m.id) {
+                      <td class="rv-num" [class.negative]="(row.values[m.id] ?? 0) < 0">
+                        @if (row.values[m.id] != null) {
+                          {{ formatCurrency(row.values[m.id] ?? 0) }}
+                        } @else {
+                          <span class="rv-empty-cell">—</span>
+                        }
+                      </td>
+                    }
+                    <td class="rv-num"><strong>{{ formatCurrency(row.total) }}</strong></td>
+                  </tr>
+                }
+                <tr class="rv-total-row">
+                  <td>Total do período</td>
+                  @for (m of revenueMethods(); track m.id) {
+                    <td class="rv-num">{{ formatCurrency(revenueTotals().byMethod[m.id] ?? 0) }}</td>
+                  }
+                  <td class="rv-num">{{ formatCurrency(revenueTotals().grand) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="rv-hint">
+            Regime de caixa: o valor conta no mês em que foi recebido. Fiado só aparece quando é recebido;
+            estornos e trocas entram no mês em que aconteceram.
+          </p>
+        } @else {
+          <div class="empty-state">
+            <mat-icon>inbox</mat-icon>
+            <span>Nenhum faturamento no período selecionado.</span>
+          </div>
+        }
+      </section>
     </div>
 
   </div>

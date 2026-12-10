@@ -11,11 +11,13 @@ import {
   CashService, OpenSessionRequest,
   CloseSessionRequest, CashMovementResponse, CashSummaryResponse,
   CashSessionResponse, CashMovementUpdateRequest,
-  MethodComparisonDTO
+  MethodComparisonDTO, PaymentMethodRevenueRow
 } from '../../core/service/cash.service';
 import { CashModalComponent } from "../../shared/models/cash/cash-modal.component";
 import { PaymentService } from '../../core/service/payment.service';
 import { AuthService } from '../../core/service/auth.service';
+
+type RevenueView = 'net' | 'sales' | 'receivables' | 'adjustments';
 
 @Component({
   selector: 'app-cash-management',
@@ -108,28 +110,88 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
   showReviewed = signal(false);
   selectedReportSession = signal<CashSessionResponse | null>(null);
 
+  // ---- Faturamento por método de pagamento (aba Relatórios) ----
+  revenueRows = signal<PaymentMethodRevenueRow[]>([]);
+  revenueRange = signal<{ from: string; to: string } | null>(null);
+  revenueFromMonth = signal(this.monthInput(-5));
+  revenueToMonth = signal(this.monthInput(0));
+  revenueView = signal<RevenueView>('net');
+  isRevenueLoading = signal(false);
+
+  readonly revenueViews: { value: RevenueView; label: string }[] = [
+    { value: 'net', label: 'Líquido' },
+    { value: 'sales', label: 'Vendas' },
+    { value: 'receivables', label: 'Fiado recebido' },
+    { value: 'adjustments', label: 'Estornos e trocas' }
+  ];
+
+  revenueMethods = computed(() => {
+    const seen = new Map<number, string>();
+    for (const r of this.revenueRows()) seen.set(r.paymentMethodId, r.methodName);
+    return Array.from(seen, ([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  revenuePivot = computed(() => {
+    const range = this.revenueRange();
+    if (!range) return [];
+    const view = this.revenueView();
+    const rows = this.revenueRows();
+
+    return this.monthsBetween(range.from, range.to).reverse().map(key => {
+      const values: Record<number, number> = {};
+      let total = 0;
+      for (const r of rows) {
+        const rowKey = `${r.year}-${String(r.month).padStart(2, '0')}`;
+        if (rowKey !== key) continue;
+        values[r.paymentMethodId] = (values[r.paymentMethodId] ?? 0) + r[view];
+        total += r[view];
+      }
+      return { key, label: this.formatMonthKey(key), values, total };
+    });
+  });
+
+  revenueTotals = computed(() => {
+    const byMethod: Record<number, number> = {};
+    let grand = 0;
+    for (const row of this.revenuePivot()) {
+      for (const [id, value] of Object.entries(row.values)) {
+        byMethod[Number(id)] = (byMethod[Number(id)] ?? 0) + value;
+      }
+      grand += row.total;
+    }
+    return { byMethod, grand };
+  });
+
   reviewedPage = signal(0);
   reviewedTotalPages = signal(0);
   reviewedPageSize = 10;
 
   private chartInstance: any = null;
   private chartJsLoaded = false;
+  // id da ultima sessao vista pelo effect (undefined = ainda nao rodou).
+  // O polling do CashService troca o objeto da sessao a cada 15s mesmo sem mudanca,
+  // entao so reagimos com troca de aba quando o id realmente mudou.
+  private lastSessionId: number | null | undefined = undefined;
 
   constructor() {
     effect(() => {
       const session = this.cashService.activeSession();
-      const id = session?.id;
+      const id = session?.id ?? null;
       untracked(() => {
+        const sessionChanged = id !== this.lastSessionId;
+        this.lastSessionId = id;
+
         if (id) {
           this.loadTransactions(false);
           this.loadSummary(false);
-          if (this.isAdmin() && ['review', 'reports'].includes(this.activeTab())) {
+          if (sessionChanged && this.isAdmin() && ['review', 'reports'].includes(this.activeTab())) {
             this.activeTab.set('movements');
           }
         } else {
           this.transactions.set([]);
           this.sessionSummary.set(null);
-          if (this.isAdmin()) {
+          if (sessionChanged && this.isAdmin()) {
             this.activeTab.set('review');
             this.loadReviewSessions();
           }
@@ -146,6 +208,9 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
         if (tab === 'review' && this.isAdmin()) {
           this.loadReviewSessions();
           this.loadReviewedSessions();
+        }
+        if (tab === 'reports' && this.isAdmin() && !this.revenueRange()) {
+          this.loadRevenue();
         }
       });
     });
@@ -566,6 +631,63 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
       });
   }
 
+  loadRevenue(): void {
+    if (!this.isAdmin()) return;
+
+    const from = this.revenueFromMonth();
+    const to = this.revenueToMonth();
+    if (!from || !to) {
+      this.showError('Informe o mês inicial e o mês final.');
+      return;
+    }
+    if (from > to) {
+      this.showError('O mês inicial não pode ser depois do mês final.');
+      return;
+    }
+
+    const [fromYear, fromMonth] = this.parseMonthKey(from);
+    const [toYear, toMonth] = this.parseMonthKey(to);
+    if ((toYear - fromYear) * 12 + (toMonth - fromMonth) >= 24) {
+      this.showError('Período máximo: 24 meses.');
+      return;
+    }
+
+    const lastDay = new Date(toYear, toMonth, 0).getDate();
+    const filter = {
+      dateFrom: `${from}-01`,
+      dateTo: `${to}-${String(lastDay).padStart(2, '0')}`
+    };
+
+    this.isRevenueLoading.set(true);
+    this.cashService.getPaymentMethodRevenue(filter)
+      .pipe(finalize(() => this.isRevenueLoading.set(false)))
+      .subscribe({
+        next: (rows) => {
+          this.revenueRows.set(rows);
+          this.revenueRange.set({ from, to });
+        },
+        error: (err) => this.showError(err.error?.message || 'Não foi possível carregar o faturamento por método.')
+      });
+  }
+
+  exportRevenueCsv(): void {
+    const pivot = this.revenuePivot();
+    const methods = this.revenueMethods();
+    if (!pivot.length || !methods.length) {
+      this.showError('Nenhum faturamento para exportar.');
+      return;
+    }
+
+    const header = ['Mês', ...methods.map(m => this.csvCell(m.name)), 'Total'];
+    const csvRows = pivot.map(row => [
+      this.csvCell(row.label),
+      ...methods.map(m => this.formatNumber(row.values[m.id] ?? 0)),
+      this.formatNumber(row.total)
+    ]);
+
+    this.downloadCsv(`faturamento-metodos-${this.revenueView()}`, [header, ...csvRows]);
+  }
+
   exportSessionsReportCsv(): void {
     const rows = this.reportSessions();
     if (!rows.length) {
@@ -608,6 +730,35 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     ]);
 
     this.downloadCsv('relatorio-lancamentos-caixa', [header, ...csvRows]);
+  }
+
+  private monthInput(offset: number): string {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  private parseMonthKey(key: string): [number, number] {
+    const parts = key.split('-');
+    return [Number(parts[0]), Number(parts[1])];
+  }
+
+  private monthsBetween(from: string, to: string): string[] {
+    const out: string[] = [];
+    let [y, m] = this.parseMonthKey(from);
+    const [toYear, toMonth] = this.parseMonthKey(to);
+    while (y < toYear || (y === toYear && m <= toMonth)) {
+      out.push(`${y}-${String(m).padStart(2, '0')}`);
+      m++;
+      if (m > 12) { m = 1; y++; }
+    }
+    return out;
+  }
+
+  private formatMonthKey(key: string): string {
+    const [y, m] = this.parseMonthKey(key);
+    return `${String(m).padStart(2, '0')}/${y}`;
   }
 
   private clearReviewSelection(): void {
