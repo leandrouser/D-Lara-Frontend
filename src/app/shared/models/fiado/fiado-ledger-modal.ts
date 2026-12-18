@@ -110,6 +110,8 @@ export class FiadoLedgerModal implements OnChanges {
     const map: Record<string, string> = {
       'DEBIT_SALE': 'Venda a prazo',
       'CREDIT_PAYMENT': 'Pagamento recebido',
+      'CREDIT_DISCOUNT': 'Desconto concedido',
+      'CREDIT_SALE_CANCEL': 'Venda cancelada',
       'MANUAL_DEBIT_ADJUSTMENT': 'Ajuste (débito)',
       'MANUAL_CREDIT_ADJUSTMENT': 'Ajuste (crédito)'
     };
@@ -120,6 +122,8 @@ export class FiadoLedgerModal implements OnChanges {
     const map: Record<string, string> = {
       'DEBIT_SALE': 'shopping_cart',
       'CREDIT_PAYMENT': 'payments',
+      'CREDIT_DISCOUNT': 'sell',
+      'CREDIT_SALE_CANCEL': 'undo',
       'MANUAL_DEBIT_ADJUSTMENT': 'edit',
       'MANUAL_CREDIT_ADJUSTMENT': 'edit'
     };

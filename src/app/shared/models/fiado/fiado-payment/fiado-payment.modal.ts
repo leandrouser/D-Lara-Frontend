@@ -43,39 +43,39 @@ export class FiadoPaymentModal implements OnChanges {
   paymentSuccess = signal(false);
   errorMessage = signal('');
   lastReceipt = signal<CustomerPaymentReceiptResponse | null>(null);
+  private debt = signal(0);
 
   get maxAmount(): number {
-    return this.customer?.debtBalance ?? 0;
+    return this.debt();
+  }
+
+  private round2(n: number): number {
+    return Math.round((n + Number.EPSILON) * 100) / 100;
   }
 
   totalPaid = computed(() =>
-    this.paymentItems().reduce((sum, i) => sum + i.amount, 0)
+    this.round2(this.paymentItems().reduce((sum, i) => sum + i.amount, 0))
   );
 
-  totalDebtReduction = computed(() => {
-    const rawDiscount = this.discountValue();
-    let appliedDiscount = 0;
-
-    if (this.discountType() === 'PERCENTAGE') {
-      // Calcula a porcentagem sobre o saldo devedor
-      appliedDiscount = this.maxAmount * (rawDiscount / 100);
-    } else {
-      appliedDiscount = rawDiscount;
-    }
-
-    return this.totalPaid() + appliedDiscount;
+  appliedDiscount = computed(() => {
+    const raw = Math.max(this.discountValue(), 0);
+    const value = this.discountType() === 'PERCENTAGE'
+      ? Math.round(this.maxAmount * raw) / 100
+      : raw;
+    return this.round2(Math.min(value, this.maxAmount));
   });
 
-  remainingAmount = computed(() => {
-    const remaining = this.maxAmount - this.totalDebtReduction();
-    return remaining > 0 ? remaining : 0;
-  });
+  amountDue = computed(() => this.round2(this.maxAmount - this.appliedDiscount()));
 
-  totalChange = computed(() => {
-    const effectiveDebt = this.maxAmount - this.discountValue();
-    const excess = this.totalPaid() - effectiveDebt;
-    return excess > 0 ? excess : 0;
-  });
+  totalDebtReduction = computed(() => this.round2(this.totalPaid() + this.appliedDiscount()));
+
+  remainingAmount = computed(() =>
+    Math.max(this.round2(this.amountDue() - this.totalPaid()), 0)
+  );
+
+  totalChange = computed(() =>
+    Math.max(this.round2(this.totalPaid() - this.amountDue()), 0)
+  );
 
   displayItems = computed(() => {
     const items: FiadoPaymentItem[] = [...this.paymentItems()];
@@ -101,6 +101,9 @@ export class FiadoPaymentModal implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['customer']) {
+      this.debt.set(this.customer?.debtBalance ?? 0);
+    }
     if (changes['isOpen']?.currentValue === true) {
       this.resetForm();
       this.loadPaymentMethods();
@@ -110,11 +113,9 @@ export class FiadoPaymentModal implements OnChanges {
   private loadPaymentMethods() {
     this.paymentService.listPaymentMethods().subscribe({
       next: (methods) => {
-        // Fiado não paga fiado: remove A_PRAZO das opções de recebimento
         const available = methods.filter(m => m.code !== 'A_PRAZO' && m.active);
         this.paymentMethods.set(available);
 
-        // Pré-seleciona Dinheiro (ou o primeiro disponível) e preenche com o saldo devedor
         const defaultMethod = available.find(m => m.code === 'DINHEIRO') ?? available[0] ?? null;
         this.currentPaymentMethodId.set(defaultMethod?.id ?? null);
         this.currentAmount.set(this.maxAmount);
@@ -155,11 +156,16 @@ export class FiadoPaymentModal implements OnChanges {
     const method = this.paymentMethods().find(m => m.id === methodId);
     if (!method) return;
 
+    const finalAmount = method.allowsChange
+      ? amount
+      : Math.min(amount, this.remainingAmount());
+    if (finalAmount <= 0) return;
+
     this.paymentItems.update(items => [...items, {
       methodId: method.id,
       methodCode: method.code,
       methodName: method.displayName,
-      amount
+      amount: this.round2(finalAmount)
     }]);
 
     this.currentAmount.set(0);
@@ -186,7 +192,7 @@ export class FiadoPaymentModal implements OnChanges {
   submitPayment() {
     if (!this.customer) return;
 
-    if (this.paymentItems().length === 0 && this.discountValue() <= 0) {
+    if (this.paymentItems().length === 0 && this.appliedDiscount() <= 0) {
       this.errorMessage.set('Adicione ao menos um pagamento ou um desconto.');
       return;
     }
@@ -199,14 +205,10 @@ export class FiadoPaymentModal implements OnChanges {
       amountPaid: i.amount
     }));
 
-    const finalDiscountValue = this.discountType() === 'PERCENTAGE'
-      ? this.maxAmount * (this.discountValue() / 100)
-      : this.discountValue();
-
     this.customerService.registerPayment({
       customerId: this.customer.id,
       payments,
-      discountValue: finalDiscountValue
+      discountValue: this.appliedDiscount()
     }).subscribe({
       next: (receipt) => {
         this.isProcessing.set(false);
@@ -227,12 +229,6 @@ export class FiadoPaymentModal implements OnChanges {
   reimprimir() {
     const receipt = this.lastReceipt();
     if (receipt) this.printReceipt(receipt);
-  }
-
-  updateDiscount(val: string | number) {
-    const normalized = String(val).replace(',', '.').replace(/[^\d.]/g, '');
-    const amount = normalized === '' ? 0 : parseFloat(normalized);
-    this.discountValue.set(isNaN(amount) ? 0 : amount);
   }
 
   private printReceipt(receipt: CustomerPaymentReceiptResponse) {
@@ -271,8 +267,22 @@ export class FiadoPaymentModal implements OnChanges {
     });
   }
 
-  toggleDiscountType() {
-    this.discountType.update(type => type === 'FIXED' ? 'PERCENTAGE' : 'FIXED');
-    this.discountValue.set(0);
+  private syncAmountToRemaining() {
+    this.currentAmount.set(this.remainingAmount());
   }
+
+  updateDiscount(val: string | number) {
+    const normalized = String(val).replace(',', '.').replace(/[^\d.]/g, '');
+    const amount = normalized === '' ? 0 : parseFloat(normalized);
+    this.discountValue.set(isNaN(amount) ? 0 : amount);
+    this.syncAmountToRemaining();
+  }
+
+  toggleDiscountType() {
+    this.discountType.update(t => t === 'FIXED' ? 'PERCENTAGE' : 'FIXED');
+    this.discountValue.set(0);
+    this.syncAmountToRemaining();
+  }
+
+  
 }

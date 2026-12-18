@@ -1,7 +1,3 @@
-// ─────────────────────────────────────────────────
-// Sales History — todos os seletores com prefixo sh-
-// ─────────────────────────────────────────────────
-
 .sh-wrap {
   padding: 28px 32px;
   background: #f4f6f9;
@@ -9,8 +5,6 @@
 
   @media (max-width: 768px) { padding: 16px 14px; }
 }
-
-// ── Header ────────────────────────────────────────
 
 .sh-header {
   margin-bottom: 28px;
@@ -38,8 +32,6 @@
   color: #9ca3af;
   margin: 0;
 }
-
-// ── KPI Row ───────────────────────────────────────
 
 .sh-kpi-row {
   display: grid;
@@ -131,8 +123,6 @@
   font-size: 12px;
   color: #9ca3af;
 }
-
-// ── Filtros ───────────────────────────────────────
 
 .sh-filters {
   display: flex;
@@ -231,8 +221,6 @@
   }
 }
 
-// ── Erro ──────────────────────────────────────────
-
 .sh-error {
   display: flex;
   align-items: center;
@@ -269,8 +257,6 @@
 
   &:hover { background: #b91c1c; }
 }
-
-// ── Pager bar ─────────────────────────────────────
 
 .sh-pager-bar {
   display: flex;
@@ -360,8 +346,6 @@
   padding: 0 3px;
 }
 
-// ── Tabela ────────────────────────────────────────
-
 .sh-table-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -424,7 +408,6 @@
 .sh-td--right  { text-align: right; }
 .sh-td--center { text-align: center; }
 
-// Células
 .sh-id {
   font-size: 12px;
   font-weight: 700;
@@ -463,7 +446,6 @@
 .sh-discount { color: #9ca3af; }
 .sh-total   { font-weight: 700; color: #111827; }
 
-// Status pill
 .sh-pill {
   display: inline-flex;
   align-items: center;
@@ -483,7 +465,6 @@
   &--unknown   { background: #f3f4f6; color: #6b7280; }
 }
 
-// Estado vazio / loading
 .sh-td-state {
   text-align: center;
   padding: 48px 20px;
@@ -500,7 +481,6 @@
   }
 }
 
-// Ações
 .sh-actions {
   display: flex;
   align-items: center;
@@ -545,8 +525,6 @@
   }
 }
 
-// ── Spinner ───────────────────────────────────────
-
 .sh-spin {
   animation: sh-spin 0.9s linear infinite;
   display: inline-block;
@@ -568,5 +546,82 @@
 
   &:active {
     transform: translateY(0);
+  }
+}
+
+// ── Dark mode ──
+:host-context(.dark-theme) {
+  // Backgrounds
+  .sh-wrap { background: #0f172a; }
+
+  .sh-kpi,
+  .sh-filters,
+  .sh-pager-bar,
+  .sh-table-card,
+  .sh-filter-btn:not(.sh-filter-btn--active),
+  .sh-search__input {
+    background: #1e293b;
+    border-color: #334155;
+  }
+
+  .sh-table {
+    thead tr { background: #1e293b; border-color: #334155; }
+    tbody tr { border-color: #334155; }
+    tbody tr:hover { background: #334155; }
+
+    .sh-tr--paid      { background: #14352a; &:hover { background: #1a4435; } }
+    .sh-tr--pending   { background: #3a2f14; &:hover { background: #4a3c19; } }
+    .sh-tr--cancelled,
+    .sh-tr--canceled  { background: #3b1d22; &:hover { background: #4b252b; } }
+  }
+
+  .sh-table-scroll::-webkit-scrollbar-track { background: #1e293b; }
+  .sh-table-scroll::-webkit-scrollbar-thumb { background: #475569; }
+
+  // White text and numbers
+  .sh-title,
+  .sh-subtitle,
+  .sh-kpi__label,
+  .sh-kpi__value,
+  .sh-kpi__sub,
+  .sh-search__icon,
+  .sh-search__input,
+  .sh-search__input::placeholder,
+  .sh-filter-btn,
+  .sh-pager-bar__info,
+  .sh-pg,
+  .sh-pg-dots,
+  .sh-table thead th,
+  .sh-table tbody td,
+  .sh-id,
+  .sh-customer {
+    color: #ffffff;
+  }
+
+  // Badges and buttons
+  .sh-qty-pill      { background: #475569; color: #ffffff; }
+  .sh-pill--paid    { background: #15803d; color: #ffffff; }
+  .sh-pill--pending { background: #a16207; color: #ffffff; }
+  .sh-pill--cancelled,
+  .sh-pill--canceled { background: #b91c1c; color: #ffffff; }
+  .sh-pill--unknown { background: #475569; color: #ffffff; }
+
+  .sh-btn--view {
+    background: #047857;
+    border-color: #10b981;
+    color: #ffffff;
+    &:hover { background: #065f46; }
+  }
+
+  .sh-btn--cancel {
+    border-color: #f87171;
+    color: #ffffff;
+    &:hover:not(:disabled) { background: #b91c1c; }
+  }
+
+  .sh-error {
+    background: #3b1d22;
+    border-color: #b91c1c;
+    color: #ffffff;
   }
 }

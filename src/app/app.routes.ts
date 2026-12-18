@@ -73,7 +73,7 @@ export const routes: Routes = [
 
     {
         path: 'audit',
-        loadComponent: () => import('./pages/audit/audit-log.component').then(m => m.AuditLogComponent),
+        loadComponent: () => import('./pages/audit/audit-log').then(m => m.AuditLogComponent),
         canActivate: [adminGuard]
     },
 

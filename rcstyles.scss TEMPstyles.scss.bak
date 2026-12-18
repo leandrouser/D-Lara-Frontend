@@ -1,0 +1,249 @@
+[1mdiff --git a/src/styles.scss b/src/styles.scss[m
+[1mindex 4b6e938..6722514 100644[m
+[1m--- a/src/styles.scss[m
+[1m+++ b/src/styles.scss[m
+[36m@@ -1,120 +1,53 @@[m
+[32m+[m[32m// =====================================================================[m
+[32m+[m[32m//  Estilos globais do PDV — só orquestra as camadas.[m
+[32m+[m[32m//    palette     → 1ª camada: primitivos (primary 50–950, surface 0–950)[m
+[32m+[m[32m//    tokens      → 2ª camada: semânticos (nomes shadcn, claro/escuro)[m
+[32m+[m[32m//    base        → elementos HTML puros[m
+[32m+[m[32m//    legacy      → overrides por tela (temporário, encolhe a cada migração)[m
+[32m+[m[32m//    components  → 3ª camada: classes app-* que as telas usam no HTML[m
+[32m+[m[32m//  Angular Material lê os MESMOS tokens via $overrides do mat.theme.[m
+[32m+[m[32m// =====================================================================[m
+ @use '@angular/material' as mat;[m
+[32m+[m[32m@use './styles/palette';[m
+[32m+[m[32m@use './styles/tokens';[m
+[32m+[m[32m@use './styles/base';[m
+[32m+[m[32m@use './styles/legacy';[m
+[32m+[m[32m@use './styles/components';[m
+ @import '@fontsource/roboto/index.css';[m
+ [m
+ html {[m
+[31m-  @include mat.theme(([m
+[31m-    color: ([m
+[31m-      primary: mat.$azure-palette,[m
+[31m-      tertiary: mat.$blue-palette,[m
+[32m+[m[32m  @include mat.theme([m
+[32m+[m[32m    ([m
+[32m+[m[32m      color: ([m
+[32m+[m[32m        primary: mat.$azure-palette,[m
+[32m+[m[32m        tertiary: mat.$blue-palette,[m
+[32m+[m[32m        theme-type: color-scheme, // claro/escuro segue o color-scheme do _tokens.scss[m
+[32m+[m[32m      ),[m
+[32m+[m[32m      typography: Roboto,[m
+[32m+[m[32m      density: 0,[m
+     ),[m
+[31m-    typography: Roboto,[m
+[31m-    density: 0,[m
+[31m-  ));[m
+[31m-}[m
+[31m-[m
+[31m-:root {[m
+[31m-  color-scheme: light;[m
+[31m-  --app-primary: #2563eb;[m
+[31m-  --app-primary-hover: #1d4ed8;[m
+[31m-  --app-text: #111827;[m
+[31m-  --app-text-muted: #64748b;[m
+[31m-  --app-border: #e2e8f0;[m
+[31m-  --app-surface: #ffffff;[m
+[31m-  --app-background: #f8fafc;[m
+[31m-  --app-radius: 0.75rem;[m
+[31m-  --app-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%);[m
+[31m-  --app-card-background: #f8fafc;[m
+[31m-  --app-card-border: #dbe5f1;[m
+[31m-  --app-card-radius: 0.75rem;[m
+[31m-  --app-card-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%);[m
+[31m-  --app-card-blue: #dbeafe;[m
+[31m-  --app-card-blue-border: #93c5fd;[m
+[31m-  --app-card-green: #dcfce7;[m
+[31m-  --app-card-green-border: #86efac;[m
+[31m-  --app-card-orange: #fef3c7;[m
+[31m-  --app-card-orange-border: #fcd34d;[m
+[31m-  --app-card-red: #fee2e2;[m
+[31m-  --app-card-red-border: #fca5a5;[m
+[31m-  --app-card-purple: #ede9fe;[m
+[31m-  --app-card-purple-border: #c4b5fd;[m
+[31m-  --app-card-teal: #ccfbf1;[m
+[31m-  --app-card-teal-border: #5eead4;[m
+[31m-}[m
+[31m-[m
+[31m-html.dark-theme {[m
+[31m-  color-scheme: dark;[m
+[31m-  --app-primary: #60a5fa;[m
+[31m-  --app-primary-hover: #93c5fd;[m
+[31m-  --app-text: #e4e4e7;[m
+[31m-  --app-text-muted: #a1a1aa;[m
+[31m-  --app-border: #3f3f46;[m
+[31m-  --app-surface: #18181b;[m
+[31m-  --app-background: #09090b;[m
+[31m-  --app-shadow: 0 1px 2px rgb(0 0 0 / 28%), 0 8px 24px rgb(0 0 0 / 20%);[m
+[31m-  --app-card-background: #18181b;[m
+[31m-  --app-card-border: #303036;[m
+[31m-  --app-card-shadow: 0 1px 2px rgb(0 0 0 / 24%), 0 4px 12px rgb(0 0 0 / 16%);[m
+[31m-  --app-card-blue: #172554;[m
+[31m-  --app-card-blue-border: #1e40af;[m
+[31m-  --app-card-green: #052e24;[m
+[31m-  --app-card-green-border: #166534;[m
+[31m-  --app-card-orange: #3b260d;[m
+[31m-  --app-card-orange-border: #854d0e;[m
+[31m-  --app-card-red: #3f171b;[m
+[31m-  --app-card-red-border: #991b1b;[m
+[31m-  --app-card-purple: #2e1b4b;[m
+[31m-  --app-card-purple-border: #6b21a8;[m
+[31m-  --app-card-teal: #0d302e;[m
+[31m-  --app-card-teal-border: #0f766e;[m
+[31m-  --mat-sys-surface: #18181b;[m
+[31m-  --mat-sys-surface-container: #202024;[m
+[31m-  --mat-sys-surface-container-high: #27272a;[m
+[31m-  --mat-sys-on-surface: #e4e4e7;[m
+[31m-  --mat-sys-on-surface-variant: #a1a1aa;[m
+[31m-  --mat-sys-outline: #52525b;[m
+[31m-}[m
+[31m-[m
+[31m-html[data-theme-palette='dlara'] {[m
+[31m-  --app-primary: #781216;[m
+[31m-  --app-primary-hover: #5d0d11;[m
+[31m-  --app-primary-foreground: #781216;[m
+[31m-  --app-primary-soft: #f3e4e2;[m
+[31m-  --app-primary-border: #d6aaa6;[m
+[31m-  --app-brand-gold: #b89452;[m
+[31m-  --app-text: #2d2422;[m
+[31m-  --app-text-muted: #766967;[m
+[31m-  --app-border: #e4dacd;[m
+[31m-  --app-surface: #fffdfa;[m
+[31m-  --app-background: #f7f4ed;[m
+[31m-  --app-shadow: 0 1px 2px rgb(67 42 31 / 6%), 0 4px 14px rgb(67 42 31 / 5%);[m
+[31m-  --app-card-background: #fffcf6;[m
+[31m-  --app-card-border: #e6ddd0;[m
+[31m-  --mat-sys-primary: #781216;[m
+[31m-  --mat-sys-on-primary: #ffffff;[m
+[31m-  --mat-sys-primary-container: #f3e4e2;[m
+[31m-  --mat-sys-on-primary-container: #4a0c10;[m
+[31m-}[m
+[31m-[m
+[31m-html.dark-theme[data-theme-palette='dlara'] {[m
+[31m-  --app-primary: #9f343b;[m
+[31m-  --app-primary-hover: #b84c54;[m
+[31m-  --app-primary-foreground: #e4a6a1;[m
+[31m-  --app-primary-soft: #3b2023;[m
+[31m-  --app-primary-border: #70484a;[m
+[31m-  --app-brand-gold: #d8bb7f;[m
+[31m-  --app-text: #f1e8e4;[m
+[31m-  --app-text-muted: #b9aaa6;[m
+[31m-  --app-border: #493a39;[m
+[31m-  --app-surface: #211b1b;[m
+[31m-  --app-background: #151111;[m
+[31m-  --app-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 22%);[m
+[31m-  --app-card-background: #211b1b;[m
+[31m-  --app-card-border: #403332;[m
+[31m-  --mat-sys-primary: #e4a6a1;[m
+[31m-  --mat-sys-on-primary: #4a0c10;[m
+[31m-  --mat-sys-primary-container: #5b2024;[m
+[31m-  --mat-sys-on-primary-container: #f8dedd;[m
+[31m-}[m
+[32m+[m[32m    $overrides: ([m
+[32m+[m[32m      primary: var(--primary),[m
+[32m+[m[32m      on-primary: var(--primary-foreground),[m
+[32m+[m[32m      primary-container: var(--primary-soft),[m
+[32m+[m[32m      on-primary-container: var(--primary-soft-foreground),[m
+[32m+[m[32m      surface: var(--card),[m
+[32m+[m[32m      on-surface: var(--foreground),[m
+[32m+[m[32m      on-surface-variant: var(--muted-foreground),[m
+[32m+[m[32m      surface-container-lowest: var(--background),[m
+[32m+[m[32m      surface-container-low: var(--card),[m
+[32m+[m[32m      surface-container: var(--card),[m
+[32m+[m[32m      surface-container-high: var(--popover),[m
+[32m+[m[32m      surface-container-highest: var(--muted),[m
+[32m+[m[32m      outline: var(--input),[m
+[32m+[m[32m      outline-variant: var(--border),[m
+[32m+[m[32m      error: var(--destructive),[m
+[32m+[m[32m      on-error: var(--destructive-foreground),[m
+[32m+[m[32m    )[m
+[32m+[m[32m  );[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32m// Tokens de cor (:root, dark-theme e paleta dlara) ficam SOMENTE em ./styles/_tokens.scss[m
+ [m
+ html.dark-theme body,[m
+ html.dark-theme .mat-mdc-dialog-container,[m
+[36m@@ -2244,3 +2177,77 @@[m [mhtml[data-theme-palette='dlara'] .users-container .modal-footer button[mat-raise[m
+   background: var(--app-primary-hover) !important;[m
+   border-color: var(--app-primary-hover) !important;[m
+ }[m
+[32m+[m
+[32m+[m[32m// ── Dark mode: sales and exchange screens ─────────[m
+[32m+[m
+[32m+[m[32mhtml.dark-theme .layout :is(.sh-wrap, .tr-wrap) {[m
+[32m+[m[32m  // White text and numbers[m
+[32m+[m[32m  :is([m
+[32m+[m[32m    .sh-title, .sh-subtitle, .sh-kpi__label, .sh-kpi__value, .sh-kpi__sub,[m
+[32m+[m[32m    .sh-filter-btn, .sh-pager-bar__info, .sh-pg, .sh-pg-dots,[m
+[32m+[m[32m    .sh-id, .sh-customer, .sh-date, .sh-phone, .sh-td-state,[m
+[32m+[m[32m    .tr-title, .tr-subtitle, .tr-kpi__label, .tr-kpi__value, .tr-kpi__sub,[m
+[32m+[m[32m    .tr-step__label, .tr-history-head h2, .tr-form-group label,[m
+[32m+[m[32m    .tr-sale-bar__item > *, .tr-toolbar__count, .tr-id, .tr-date, .tr-money,[m
+[32m+[m[32m    .tr-barcode, .tr-total-bar, .tr-total-bar__value,[m
+[32m+[m[32m    .tr-result-item__info strong, .tr-result-item__price, .tr-stock-badge,[m
+[32m+[m[32m    .tr-summary-section__title, .tr-summary-row, .tr-diff-row,[m
+[32m+[m[32m    .tr-diff-row strong, .tr-btn-link, .tr-btn--secondary[m
+[32m+[m[32m  ) {[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  // Surfaces[m
+[32m+[m[32m  :is(.tr-history-head, .tr-total-bar, .tr-btn--secondary,[m
+[32m+[m[32m    .sh-filter-btn:not(.sh-filter-btn--active),[m
+[32m+[m[32m    .tr-checkbox input:not(:checked) + .tr-checkbox__mark) {[m
+[32m+[m[32m    background: var(--app-surface) !important;[m
+[32m+[m[32m    border-color: var(--app-border) !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  :is(.tr-panel__footer, .tr-results, .tr-result-item, .tr-summary-list,[m
+[32m+[m[32m    .tr-summary-row, .tr-diff-box__divider) {[m
+[32m+[m[32m    border-color: var(--app-border) !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  .tr-summary-row:nth-child(even) { background: #202024 !important; }[m
+[32m+[m[32m  .tr-result-item:hover { background: #27272a !important; }[m
+[32m+[m
+[32m+[m[32m  // Status colors[m
+[32m+[m[32m  :is(.tr-sale-bar, .diff-negative, .sh-pill--paid, .tr-pill--paid,[m
+[32m+[m[32m    .tr-diff-pill--diff-negative, .sh-btn--view,[m
+[32m+[m[32m    .sh-table tbody tr.sh-tr--paid) {[m
+[32m+[m[32m    background: var(--app-card-green) !important;[m
+[32m+[m[32m    border-color: var(--app-card-green-border) !important;[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  :is(.tr-alert--warn, .sh-pill--pending, .tr-pill--pending,[m
+[32m+[m[32m    .sh-table tbody tr.sh-tr--pending) {[m
+[32m+[m[32m    background: var(--app-card-orange) !important;[m
+[32m+[m[32m    border-color: var(--app-card-orange-border) !important;[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  :is(.tr-alert--err, .sh-error, .diff-positive, .sh-pill--cancelled,[m
+[32m+[m[32m    .sh-pill--canceled, .tr-pill--cancelled, .tr-diff-pill--diff-positive,[m
+[32m+[m[32m    .sh-table tbody tr.sh-tr--canceled, .sh-table tbody tr.sh-tr--cancelled) {[m
+[32m+[m[32m    background: var(--app-card-red) !important;[m
+[32m+[m[32m    border-color: var(--app-card-red-border) !important;[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  :is(.tr-hint, .diff-neutral, .tr-diff-pill--diff-neutral,[m
+[32m+[m[32m    .tr-table tbody tr.tr-tr--selected) {[m
+[32m+[m[32m    background: var(--app-card-blue) !important;[m
+[32m+[m[32m    border-color: var(--app-card-blue-border) !important;[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  :is(.sh-qty-pill, .tr-qty-badge, .sh-pill--unknown) {[m
+[32m+[m[32m    background: #3f3f46 !important;[m
+[32m+[m[32m    color: #ffffff !important;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  .sh-btn--cancel { color: #ffffff !important; }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m

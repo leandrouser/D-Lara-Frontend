@@ -1,6 +1,5 @@
 <div class="sh-wrap">
 
-  <!-- ── Header ── -->
   <div class="sh-header">
     <div>
       <h1 class="sh-title">
@@ -11,7 +10,6 @@
     </div>
   </div>
 
-  <!-- ── KPI Cards ── -->
   <div class="sh-kpi-row">
 
     <div class="sh-kpi sh-kpi--green">
@@ -61,7 +59,6 @@
 
   </div>
 
-  <!-- ── Filtros ── -->
   <div class="sh-filters">
     <div class="sh-search">
       <mat-icon class="sh-search__icon">search</mat-icon>
@@ -94,7 +91,6 @@
     </div>
   </div>
 
-  <!-- ── Erro ── -->
   @if (error()) {
     <div class="sh-error">
       <mat-icon>warning</mat-icon>
@@ -106,9 +102,6 @@
     </div>
   }
 
-
-
-  <!-- ── Tabela ── -->
   <div class="sh-table-card">
     <div class="sh-table-scroll">
       <table class="sh-table">
@@ -190,7 +183,6 @@
     </div>
   </div>
 
-<!-- ── Paginação superior ── -->
   <div class="sh-pager-bar">
     <span class="sh-pager-bar__info">
       Mostrando {{ paginationInfo().start }}–{{ paginationInfo().end }}

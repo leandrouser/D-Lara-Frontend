@@ -84,8 +84,15 @@ export interface CustomerAccountSummary {
   availableCredit: number;
 }
 
-export type LedgerEntryType = 'DEBIT_SALE' | 'CREDIT_PAYMENT' | 'MANUAL_DEBIT_ADJUSTMENT' | 'MANUAL_CREDIT_ADJUSTMENT';
+export type LedgerEntryType =
+  | 'DEBIT_SALE'
+  | 'CREDIT_PAYMENT'
+  | 'CREDIT_DISCOUNT'
+  | 'CREDIT_SALE_CANCEL'
+  | 'MANUAL_DEBIT_ADJUSTMENT'
+  | 'MANUAL_CREDIT_ADJUSTMENT';
 
+  
 export interface CustomerLedgerEntry {
   id: number;
   type: LedgerEntryType;
@@ -95,19 +102,6 @@ export interface CustomerLedgerEntry {
   paymentMethodName: string | null;
   operatorName: string;
   note: string | null;
-}
-
-export interface CustomerPaymentReceiptResponse {
-  entryId: number;
-  customerId: number;
-  customerName: string;
-  paymentDateTime: string;
-  previousBalance: number;
-  amountPaid: number;
-  remainingBalance: number;
-  paymentMethodId: number;
-  paymentMethodName: string;
-  operatorName: string;
 }
 
 export interface CustomerPaymentSplitDetail {
@@ -230,9 +224,13 @@ export class CustomerService {
   }
 
   registerPayment(request: RegisterPaymentRequest): Observable<CustomerPaymentReceiptResponse> {
-    return this.http.post<CustomerPaymentReceiptResponse>(`${this.apiUrl}/${request.customerId}/account/payments`, {
-      customerId: request.customerId,
-      payments: request.payments
-    }).pipe(catchError(this.handleError));
+    return this.http.post<CustomerPaymentReceiptResponse>(
+      `${this.apiUrl}/${request.customerId}/account/payments`,
+      {
+        customerId: request.customerId,
+        payments: request.payments,
+        discountValue: request.discountValue
+      }
+    ).pipe(catchError(this.handleError));
   }
 }
