@@ -139,7 +139,7 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     const rows = this.revenueRows();
 
     return this.monthsBetween(range.from, range.to).reverse().map(key => {
-      const values: Record<number, number> = {};
+      const values: Record<number, number | undefined> = {};
       let total = 0;
       for (const r of rows) {
         const rowKey = `${r.year}-${String(r.month).padStart(2, '0')}`;
@@ -152,11 +152,11 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
   });
 
   revenueTotals = computed(() => {
-    const byMethod: Record<number, number> = {};
+    const byMethod: Record<number, number | undefined> = {};
     let grand = 0;
     for (const row of this.revenuePivot()) {
       for (const [id, value] of Object.entries(row.values)) {
-        byMethod[Number(id)] = (byMethod[Number(id)] ?? 0) + value;
+        byMethod[Number(id)] = (byMethod[Number(id)] ?? 0) + (value ?? 0);
       }
       grand += row.total;
     }
