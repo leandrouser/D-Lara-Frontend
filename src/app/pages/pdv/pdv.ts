@@ -3,7 +3,7 @@
   import { MatIconModule } from '@angular/material/icon';
   import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
   import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-  import { Subject, of, take, takeUntil, debounceTime, distinctUntilChanged, switchMap, map, finalize } from 'rxjs';
+  import { Subject, of, take, takeUntil, debounceTime, distinctUntilChanged, switchMap, map, finalize, EMPTY, catchError } from 'rxjs';
   import { CartItem, PdvService } from '../../core/service/pdv.service';
   import { CustomerService, CustomerResponse, CustomerRequest } from '../../core/service/customer.service';
   import { ProductService, CategoryEnum } from '../../core/service/product.service';
@@ -200,19 +200,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
         this.filteredProducts.set(products.slice(start, end));
         this.totalElements.set(total);
         this.totalPages.set(pages);
-      }
-
-      changePage(delta: number) {
-        const next = Math.max(0, Math.min(this.currentPage() + delta, this.totalPages() - 1));
-        this.currentPage.set(next);
-        if (this.productCategoryFilter() === CategoryEnum.BORDADO) this.refreshSearch();
-        else this.applyClientPagination(this.allFilteredProducts());
-      }
-
-      goToPage(page: number) {
-        this.currentPage.set(page);
-        if (this.productCategoryFilter() === CategoryEnum.BORDADO) this.refreshSearch();
-        else this.applyClientPagination(this.allFilteredProducts());
       }
 
       get pageNumbers(): number[] {
@@ -620,6 +607,7 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
 
     private setupProductSearch() {
       this.productSearchSubject.pipe(
+        debounceTime(250),
         switchMap(term => {
           this.isLoading.set(true);
 
@@ -677,29 +665,24 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
               })
             );
           } else {
-            return this.productService.findAll().pipe(
-              map(products => {
-                const termLower = searchTerm.toLowerCase().trim();
-                let filtered = products.filter(p =>
-                  p.name.toLowerCase().includes(termLower) ||
-                  (p.barcode && p.barcode.includes(searchTerm)) ||
-                  p.id?.toString().includes(searchTerm)
-                );
-                filtered = filtered.filter(p => p.categoryEnum !== CategoryEnum.BORDADO);
-
-                const exactMatch = searchTerm.trim().length > 0
-                  ? filtered.find(p => p.barcode && p.barcode === searchTerm.trim())
-                  : null;
-
+            const term = searchTerm.trim();
+            return this.productService.searchPdv(term, this.currentPage(), this.pageSize()).pipe(
+              map(res => {
+                const exact = res.content.find(p => p.barcode === term);
                 return {
-                  content: filtered,
-                  totalElements: filtered.length,
-                  totalPages: Math.max(1, Math.ceil(filtered.length / this.pageSize())),
-                  serverPaged: false,
-                  exactBarcode: !!exactMatch,
-                  exactProduct: exactMatch || null,
+                  content: res.content,
+                  totalElements: res.totalElements,
+                  totalPages: res.totalPages,
+                  serverPaged: true,
+                  exactBarcode: !!exact,
+                  exactProduct: exact ?? null,
                   forcedQty
                 };
+              }),
+              catchError(() => {
+                this.isLoading.set(false);
+                this.showError('Não foi possível carregar os produtos do PDV.');
+                return EMPTY;
               })
             );
           }
@@ -715,11 +698,7 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
             this.totalElements.set(response.totalElements ?? response.content.length);
             this.totalPages.set(response.totalPages ?? 1);
           } else {
-            this.filteredProducts.set(response.content);
-            this.allFilteredProducts.set(response.content);
-            this.totalElements.set(response.content.length);
-            this.totalPages.set(1);
-            this.currentPage.set(0);
+            this.applyClientPagination(response.content);
           }
 
           if (response.exactBarcode && response.exactProduct) {
@@ -748,6 +727,17 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
           this.showError('Não foi possível carregar os produtos do PDV.');
         }
       });
+    }
+
+    changePage(delta: number) {
+      const next = Math.max(0, Math.min(this.currentPage() + delta, this.totalPages() - 1));
+      this.currentPage.set(next);
+      this.refreshSearch();
+    }
+
+    goToPage(page: number) {
+      this.currentPage.set(page);
+      this.refreshSearch();
     }
 
     showDetails(emb: any) { this.selectedEmbroideryDetail.set(emb); this.isDetailVisible.set(true); }

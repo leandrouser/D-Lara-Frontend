@@ -266,4 +266,12 @@ export class ProductService {
       catchError(() => of(null as any))
     );
   }
+
+  searchPdv(search: string, page: number, size: number): Observable<Page<ProductResponse>> {
+    const params = new HttpParams()
+      .set('search', search)
+      .set('page', page)
+      .set('size', size);
+    return this.http.get<Page<ProductResponse>>(`${this.apiUrl}/pdv-search`, { params });
+  }
 }
