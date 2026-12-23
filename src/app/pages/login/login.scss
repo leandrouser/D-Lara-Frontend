@@ -65,6 +65,10 @@ $primary-dark: #5e162c;
 
 .card-header {
   margin-bottom: 28px;
+  padding: 24px 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, $primary-color, $primary-dark);
+  color: #fff;
   text-align: center;
 
   .logo-circle {
@@ -73,11 +77,10 @@ $primary-dark: #5e162c;
     height: 56px;
     align-items: center;
     justify-content: center;
-    margin: 0 auto 18px;
-    border: 1px solid #f0c2cd;
+    margin: 0 auto 16px;
+    border: 1px solid rgb(255 255 255 / 30%);
     border-radius: 16px;
-    background: #fdf2f4;
-    color: $primary-color;
+    background: linear-gradient(145deg, #be4867, #9b2c4a);
 
     mat-icon {
       width: 28px;
@@ -87,17 +90,40 @@ $primary-dark: #5e162c;
   }
 
   h1 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin: 0;
-    color: #0f172a;
+    color: #fff;
     font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
-    font-size: 1.55rem;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+    line-height: 1.1;
+
+    .welcome {
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .brand {
+      font-size: 3.5rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+
+      &::after {
+        content: '';
+        display: block;
+        width: 48px;
+        height: 4px;
+        margin: 6px auto 0;
+        border-radius: 2px;
+        background: #fff;
+      }
+    }
   }
 
   p {
-    margin: 8px 0 0;
-    color: #64748b;
+    margin: 14px 0 0;
+    color: #fff;
     font-size: 0.9rem;
   }
 }
