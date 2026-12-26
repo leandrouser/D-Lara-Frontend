@@ -872,7 +872,9 @@ export class CashManagement implements OnInit, OnDestroy, AfterViewInit {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${fileName}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const now = new Date();
+    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}h${String(now.getMinutes()).padStart(2, '0')}`;
+    a.download = `${fileName}-${stamp}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     this.showSuccess('CSV exportado com sucesso.');
