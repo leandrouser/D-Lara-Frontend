@@ -7,7 +7,7 @@
   import { CartItem, PdvService } from '../../core/service/pdv.service';
   import { CustomerService, CustomerResponse, CustomerRequest } from '../../core/service/customer.service';
   import { ProductService, CategoryEnum } from '../../core/service/product.service';
-  import { SaleService, SaleResponse, SaleRequest, SaleStatus, DiscountType } from '../../core/service/sale.service';
+import { SaleService, SaleResponse, SaleRequest } from '../../core/service/sale.service';
   import { CustomerModal } from "../../shared/models/customer/customer-modal";
   import { CashModalComponent } from "../../shared/models/cash/cash-modal.component";
   import { EmbroideryService } from '../../core/service/embroidery.service';
@@ -37,10 +37,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
     styleUrls: ['./pdv.scss']
   })
   export class Pdv implements OnInit, OnDestroy {
-    paymentDataForModal() {
-      throw new Error('Method not implemented.');
-    }
-
     private pdvService = inject(PdvService);
     private saleService = inject(SaleService);
     private customerService = inject(CustomerService);
@@ -61,7 +57,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
     selectedCustomer = signal<CustomerResponse | null>(this.pdvService.state().selectedCustomer);
     discountType     = signal<'value' | 'percent'>(this.pdvService.state().discountType);
     discountInput    = signal<number>(this.pdvService.state().discountInput);
-    activeSaleId     = signal<number | null>(this.pdvService.state().activeSaleId);
     isCopiedSale     = signal<boolean>(this.pdvService.state().isCopiedSale);
     expandedDescId = signal<number | null>(null);
 
@@ -130,7 +125,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
         this.selectedCustomer.set(saved.selectedCustomer);
         this.discountType.set(saved.discountType);
         this.discountInput.set(saved.discountInput);
-        this.activeSaleId.set(saved.activeSaleId);
         this.isCopiedSale.set(saved.isCopiedSale);
       }
 
@@ -152,7 +146,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
           selectedCustomer: this.selectedCustomer(),
           discountType: this.discountType(),
           discountInput: this.discountInput(),
-          activeSaleId: this.activeSaleId(),
           isCopiedSale: this.isCopiedSale(),
         });
 
@@ -426,7 +419,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
 
   selectSaleToEdit(sale: SaleResponse) {
     this.showSaleSuggestions.set(false);
-    const isPending = sale.saleStatus === SaleStatus.PENDING;
     const customer = sale.customerName
       ? { id: (sale as any).customerId || 0, name: sale.customerName,
           phone: sale.customerPhone || 'Não informado', active: true } as any
@@ -450,24 +442,22 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
           total: price * item.quantity
         };
       });
-      const newDiscountType = isPending && sale.discountType === DiscountType.PERCENTAGE ? 'percent' : 'value' as 'value' | 'percent';
-      const newDiscountInput = isPending ? (sale.discountValue || 0) : 0;
+      const newDiscountType = 'value' as const;
+      const newDiscountInput = 0;
 
       this.cart.set(newCart);
       this.selectedCustomer.set(customer);
-      this.activeSaleId.set(isPending ? sale.id : null);
-      this.isCopiedSale.set(!isPending);
+      this.isCopiedSale.set(true);
       this.discountType.set(newDiscountType);
       this.discountInput.set(newDiscountInput);
 
       this.pdvService.patch({
         cart: newCart, selectedCustomer: customer,
-        activeSaleId: isPending ? sale.id : null, isCopiedSale: !isPending,
+        isCopiedSale: true,
         discountType: newDiscountType, discountInput: newDiscountInput
       });
 
-      this.showSuccess(isPending ? `Venda #${sale.id} carregada para edição.`
-                                : `Itens da venda #${sale.id} copiados como nova venda.`);
+      this.showSuccess(`Itens da venda #${sale.id} copiados para uma nova venda.`);
     } else {
       this.showError('Esta venda não possui itens.');
     }
@@ -475,7 +465,6 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
 
   resetPDV() {
     this.cart.set([]);
-    this.activeSaleId.set(null);
     this.isCopiedSale.set(false);
     this.discountInput.set(0);
     this.discountType.set('value');
@@ -766,53 +755,25 @@ import { BarcodeScanner } from '../../shared/components/barcode-scanner/barcode-
       }))
     };
 
-    this.isLoading.set(true);
-    const action$ = this.activeSaleId()
-      ? this.saleService.update(this.activeSaleId()!, saleRequest)
-      : this.saleService.createSale(saleRequest);
-
-      action$.pipe(take(1)).subscribe({
-          next: (sale: SaleResponse) => {
-        this.activeSaleId.set(sale.id);
-        this.pdvService.patch({ activeSaleId: sale.id });
-
-        this.paymentData.set(null);
-        this.isPaymentModalOpen.set(false);
-
-        setTimeout(() => {
-          this.paymentData.set({
-            saleId: sale.id,
-            totalAmount: this.totalWithDiscount(),
-            customerName: this.selectedCustomer()?.name || 'Consumidor Final',
-            items: this.cart().map(i => ({
-              name: i.product.name,
-              qty: i.quantity,
-              price: i.product.price,
-              total: i.total
-            }))
-          });
-          this.isPaymentModalOpen.set(true);
-          this.isLoading.set(false);
-        }, 50);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        const msg = err?.error?.message;
-        if (err?.status === 422 && msg) {
-          this.showError(msg);
-        } else {
-          this.showError('Erro ao gerar venda para pagamento.');
-        }
-      }
+    this.paymentData.set({
+      sale: saleRequest,
+      totalAmount: this.totalWithDiscount(),
+      customerName: this.selectedCustomer()?.name || 'Consumidor Final',
+      items: this.cart().map(i => ({
+        name: i.product.name,
+        qty: i.quantity,
+        price: i.product.price,
+        total: i.total
+      }))
     });
+    this.isPaymentModalOpen.set(true);
   }
 
     handlePaymentProcessed(response: any) {
-    this.snackBar.open('Venda finalizada e paga com sucesso!', 'OK', { duration: 3000 });
-    this.resetPDV();
-    this.isPaymentModalOpen.set(false);
-    this.paymentData.set(null);
-    setTimeout(() => this.searchInput()?.nativeElement.focus(), 100);
+      this.snackBar.open('Venda finalizada e paga com sucesso!', 'OK', { duration: 3000 });
+      this.resetPDV();
+      this.closePaymentModal();
+      setTimeout(() => this.searchInput()?.nativeElement.focus(), 100);
     }
 
     closePaymentModal() {

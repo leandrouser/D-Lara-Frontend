@@ -10,13 +10,15 @@ import {
   PaymentMethodResponse,
   PaymentResponse,
   PaymentService,
-  PaymentMultiRequest
+  PaymentMultiRequest,
+  PaymentMultiResponse
 } from '../../../../core/service/payment.service';
+import { SaleRequest } from '../../../../core/service/sale.service';
 import { PrintService } from '../../../../core/service/print.service';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 export interface PaymentData {
-  saleId: number;
+  sale: SaleRequest;
   totalAmount: number;
   customerName: string;
   items?: PaymentItemSummary[];
@@ -55,7 +57,7 @@ export class PaymentModal implements OnChanges, OnInit {
   @Input() isOpen: boolean = false;
   @Input() printReceipt = true;
 
-  @Output() paymentProcessed = new EventEmitter<PaymentResponse>();
+  @Output() paymentProcessed = new EventEmitter<PaymentMultiResponse>();
   @Output() close = new EventEmitter<void>();
 
   @ViewChild('amountInput') amountInputRef!: ElementRef<HTMLInputElement>;
@@ -66,8 +68,8 @@ export class PaymentModal implements OnChanges, OnInit {
   currentAmount = signal<number>(0);
 
   isProcessing = signal(false);
-  paymentSuccess = signal<PaymentResponse | null>(null);
-  lastCupom = signal<any>(null);
+  paymentSuccess = signal<PaymentMultiResponse | null>(null);
+  lastCupom = signal<PaymentMultiResponse['cupom']>(null);
   paymentResponses = signal<PaymentResponse[]>([]);
 
   totalPaid = computed(() =>
@@ -262,7 +264,7 @@ export class PaymentModal implements OnChanges, OnInit {
     this.isProcessing.set(true);
 
     const requestBody: PaymentMultiRequest = {
-      saleId: this.paymentData.saleId,
+      sale: this.paymentData.sale,
       payments: this.selectedPaymentMethods()
         .filter(pm => !pm.isChange)
         .map(pm => ({
@@ -272,7 +274,7 @@ export class PaymentModal implements OnChanges, OnInit {
     };
 
     try {
-      const response = await new Promise<any>((resolve, reject) => {
+      const response = await new Promise<PaymentMultiResponse>((resolve, reject) => {
         this.paymentService.processMultiPayment(requestBody).subscribe({ next: resolve, error: reject });
       });
 

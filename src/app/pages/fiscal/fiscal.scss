@@ -448,6 +448,7 @@ h2 {
 .review-total { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .review-topline h3 { margin: 6px 0; color: #172554; font-size: 20px; }
 .review-topline p { margin: 0; color: #64748b; font-size: 13px; }
+.review-topline p.sefaz-response { margin-top: 8px; color: #9a3412; font-weight: 600; }
 .review-status { color: #1d4ed8; font-size: 11px; font-weight: 800; text-transform: uppercase; }
 .review-actions button:disabled { cursor: not-allowed; opacity: .55; }
 .review-warning-list,
@@ -652,6 +653,29 @@ button:disabled {
   overflow-x: auto;
 }
 
+.receipt-controls {
+  display: flex;
+  min-width: 320px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.receipt-controls input,
+.receipt-controls select {
+  width: auto;
+  min-width: 120px;
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.receipt-controls button {
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -756,4 +780,122 @@ th {
   .draft-form { grid-template-columns: 1fr; }
   .draft-lines, .additional-info, .draft-actions { grid-column: auto; }
   .draft-actions { align-items: flex-start; flex-direction: column; }
+}
+
+/* Fiscal workspace polish: clear hierarchy, calmer surfaces and usable touch targets. */
+.fiscal-page {
+  width: min(100%, 1440px);
+  box-sizing: border-box;
+  padding: clamp(16px, 2.5vw, 32px);
+  color: var(--app-text, #172033);
+}
+
+.page-header { align-items: center; margin-bottom: 24px; }
+.page-header h1 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -0.035em; }
+.subtitle { margin-bottom: 0; font-size: 14px; line-height: 1.55; }
+.environment-badge { border-color: var(--app-info-border, #93c5fd); background: var(--app-info-soft, #dbeafe); color: var(--app-info, #1d4ed8); }
+.environment-badge--disabled { border-color: var(--app-warning-border, #fcd34d); background: var(--app-warning-soft, #fef3c7); color: var(--app-warning, #b45309); }
+
+.documents-dashboard {
+  margin-bottom: 22px;
+  padding: 18px;
+  border: 1px solid var(--app-border, #e2e8f0);
+  border-radius: 16px;
+  background: var(--app-surface, #fff);
+  box-shadow: var(--app-shadow, 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%));
+}
+.documents-dashboard .environment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.documents-dashboard .environment-card { min-width: 0; }
+.documents-dashboard .dashboard-footnote { color: var(--app-text-muted, #64748b); }
+.panel { border-color: var(--app-border, #e2e8f0); border-radius: 14px; box-shadow: var(--app-shadow, 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%)); }
+.section-heading { align-items: center; }
+.section-heading h2 { letter-spacing: -0.015em; }
+.section-heading p { margin-bottom: 0; font-size: 13px; line-height: 1.5; }
+.fiscal-tabs { position: sticky; top: 8px; z-index: 4; background: var(--app-surface-raised, #f1f5f9); }
+.fiscal-tabs button { min-width: 0; }
+.fiscal-tabs button:focus-visible,
+.fiscal-page button:focus-visible,
+.fiscal-page input:focus-visible,
+.fiscal-page select:focus-visible { outline: 3px solid color-mix(in srgb, var(--app-focus, #2563eb) 35%, transparent); outline-offset: 2px; }
+.document-filters { align-items: end; padding: 14px; border: 1px solid var(--app-border, #e2e8f0); border-radius: 12px; background: var(--app-surface-hover, #f8fafc); }
+.documents-table { min-width: 880px; }
+.documents-table th { white-space: nowrap; }
+.documents-table tbody tr:hover,
+.table-wrap tbody tr:hover { background: var(--app-surface-hover, #f8fafc); }
+.review-actions { justify-content: flex-end; flex-wrap: wrap; max-width: 760px; }
+.review-actions button { min-height: 38px; }
+.draft-review { border-radius: 14px; }
+.review-item-heading { position: sticky; top: 0; background: #fff; }
+.receipt-controls { min-width: 0; }
+
+@media (max-width: 900px) {
+  .documents-dashboard .environment-grid { gap: 12px; }
+  .documents-dashboard .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .review-topline { align-items: flex-start; flex-direction: column; }
+  .review-actions { justify-content: flex-start; max-width: none; }
+}
+
+@media (max-width: 680px) {
+  .fiscal-page { padding: 14px; }
+  .page-header { align-items: flex-start; gap: 12px; }
+  .environment-badge { max-width: 100%; white-space: normal; }
+  .documents-dashboard { padding: 14px; }
+  .documents-dashboard .environment-grid { grid-template-columns: 1fr; }
+  .documents-dashboard .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .documents-dashboard .status-grid > div { min-height: 74px; padding: 10px; }
+  .documents-dashboard .status-grid dt { font-size: 9px; letter-spacing: 0; }
+  .documents-dashboard .status-grid dd { font-size: 21px; }
+  .fiscal-tabs { position: static; gap: 6px; padding: 4px; }
+  .fiscal-tabs button { padding: 8px 10px; }
+  .panel { padding: 16px; }
+  .section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .section-heading > button { width: 100%; }
+  .document-filters { padding: 10px; }
+  .review-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; }
+  .review-actions button { min-width: 0; padding-inline: 8px; font-size: 12px; }
+  .review-item-heading { display: none; }
+  .review-item { min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; padding: 12px 0; }
+  .review-item > :nth-child(3) { grid-column: 1 / -1; }
+  .review-items { padding: 12px; }
+  .draft-line { min-width: 680px; }
+  .receipt-controls { display: grid; grid-template-columns: 1fr; min-width: 0; }
+  .receipt-controls input,
+  .receipt-controls select { width: 100%; }
+
+  .fiscal-documents-list .table-wrap,
+  .receivables-panel .table-wrap,
+  .profiles-panel .table-wrap { overflow: visible; }
+  .fiscal-documents-list table,
+  .receivables-panel table,
+  .profiles-panel table { display: block; width: 100%; }
+  .fiscal-documents-list thead,
+  .receivables-panel thead,
+  .profiles-panel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .fiscal-documents-list tbody,
+  .receivables-panel tbody,
+  .profiles-panel tbody { display: grid; gap: 10px; }
+  .fiscal-documents-list tr,
+  .receivables-panel tr,
+  .profiles-panel tr { display: grid; gap: 0; padding: 6px 12px; border: 1px solid var(--app-border, #e2e8f0); border-radius: 12px; background: var(--app-surface, #fff); }
+  .fiscal-documents-list td,
+  .receivables-panel td,
+  .profiles-panel td { display: grid; grid-template-columns: minmax(92px, 0.7fr) minmax(0, 1.3fr); align-items: start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--app-border, #e2e8f0); white-space: normal; overflow-wrap: anywhere; }
+  .fiscal-documents-list td:last-child,
+  .receivables-panel td:last-child,
+  .profiles-panel td:last-child { border-bottom: 0; }
+  .fiscal-documents-list td::before,
+  .receivables-panel td::before,
+  .profiles-panel td::before { content: attr(data-label); color: var(--app-text-muted, #64748b); font-size: 11px; font-weight: 700; }
+  .fiscal-documents-list td small,
+  .receivables-panel td small,
+  .profiles-panel td small { display: block; margin-top: 3px; color: var(--app-text-muted, #64748b); font-size: 11px; }
+  .fiscal-documents-list .document-open-button { width: 100%; }
+}
+
+@media (max-width: 390px) {
+  .fiscal-page { padding: 10px; }
+  .panel { padding: 12px; }
+  .documents-dashboard { padding: 12px; }
+  .documents-dashboard .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-actions { grid-template-columns: 1fr; }
 }

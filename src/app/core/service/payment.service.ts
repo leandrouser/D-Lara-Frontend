@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environments';
 import { Observable } from 'rxjs';
+import { SaleRequest } from './sale.service';
+import { CupomRequest } from './print.service';
 
 export interface PaymentResponse {
   id: number;
@@ -37,16 +39,18 @@ export interface PaymentItemRequest {
 }
 
 export interface PaymentMultiRequest {
-  saleId: number;
+  sale: SaleRequest;
   payments: PaymentItemRequest[];
 }
 
 export interface PaymentMultiResponse {
   saleId: number;
-  totalSale: number;
   totalPaid: number;
-  changeAmount: number;
+  changeReturned: number;
+  saleCompleted: boolean;
+  paymentDate: string;
   payments: PaymentResponse[];
+  cupom: CupomRequest | null;
 }
 
 @Injectable({

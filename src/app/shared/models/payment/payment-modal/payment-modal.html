@@ -5,7 +5,7 @@
       <div class="header-title">
         <mat-icon>point_of_sale</mat-icon>
         <div>
-          <h2>Finalizar Venda #{{ paymentData?.saleId }}</h2>
+          <h2>Finalizar Venda</h2>
           <span class="customer-name">{{ paymentData?.customerName || 'Consumidor Final' }}</span>
         </div>
       </div>
@@ -18,7 +18,7 @@
 
       <div class="summary-cards">
         <div class="card total">
-          <small>Total da Venda</small>
+          <small>A Pagar</small>
           <span>{{ formatPrice(paymentData?.totalAmount || 0) }}</span>
         </div>
         <div class="card paid" [class.completed]="remainingAmount() === 0">

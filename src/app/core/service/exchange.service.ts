@@ -81,7 +81,7 @@ export interface ExchangeRequest {
   saleId: number;
   returnedItems: ExchangeItemRequest[];
   newItems: NewItemRequest[];
-  paymentMethodCode: string;
+  paymentMethodCode: string | null;
   reason: string;
   observation?: string;
   confirmRefund: boolean;

@@ -360,3 +360,94 @@
   from { opacity: 0; transform: translateY(-20px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+:host-context(.dark-theme) {
+  .modal-overlay { background-color: var(--app-overlay) !important; }
+
+  .modal-content {
+    background: var(--app-surface) !important;
+    border: 1px solid var(--app-border);
+    color: var(--app-text);
+  }
+
+  .modal-body,
+  .modal-footer {
+    background: var(--app-surface) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text);
+  }
+
+  .summary-cards .card {
+    background: var(--app-surface-raised) !important;
+    border-color: var(--app-border);
+    color: var(--app-text);
+    box-shadow: none;
+
+    small { color: var(--app-text-muted) !important; }
+    span { color: var(--app-text) !important; }
+
+    &.paid.completed span { color: var(--app-success) !important; }
+    &.remaining span { color: var(--app-danger) !important; }
+    &.change { background: var(--app-card-purple) !important; }
+  }
+
+  .section-label { color: var(--app-text, #e4e4e7) !important; }
+
+  .methods-grid .method-btn {
+    background: var(--app-surface-raised) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+
+    &:hover:not(.active) { background: var(--app-surface-hover) !important; border-color: var(--app-text-muted) !important; }
+    &.active {
+      background: var(--app-info-soft) !important;
+      border-color: var(--app-info-border) !important;
+      color: var(--app-info) !important;
+    }
+  }
+
+  .amount-entry .input-group {
+    .currency-symbol {
+      background: var(--app-surface-hover) !important;
+      border-color: var(--app-border) !important;
+      color: var(--app-text-muted) !important;
+    }
+
+    input {
+      background: var(--app-input-background) !important;
+      border-color: var(--app-input-border) !important;
+      color: var(--app-input-text) !important;
+      caret-color: var(--app-focus);
+      &::placeholder { color: var(--app-placeholder) !important; }
+      &:focus { border-color: var(--app-focus) !important; }
+    }
+  }
+
+  .amount-entry .hint { color: var(--app-warning) !important; }
+
+  .payment-list-container {
+    background: var(--app-surface-raised) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text);
+
+    .empty-list { color: var(--app-text-muted) !important; }
+    .payment-item { border-color: var(--app-border) !important; }
+    .item-info .method-name { color: var(--app-text) !important; }
+    .item-info .item-amount { color: var(--app-text) !important; }
+    .payment-item.is-change {
+      background: var(--app-warning-soft) !important;
+      .item-info .method-name,
+      .item-info .item-amount { color: var(--app-warning) !important; }
+    }
+    .btn-remove:hover { background: var(--app-danger-soft) !important; }
+  }
+
+  .footer-status .processing-text { color: var(--app-info) !important; }
+  .footer-status .success-text { color: var(--app-success) !important; }
+
+  .actions .btn-cancel {
+    background: var(--app-surface-hover) !important;
+    color: var(--app-text) !important;
+    &:hover { background: var(--app-surface-raised) !important; color: var(--app-text) !important; }
+  }
+}

@@ -5,8 +5,8 @@
       <h1>Módulo fiscal</h1>
       <p class="subtitle">Cadastre os dados da empresa e prepare suas notas fiscais.</p>
     </div>
-    <span class="environment-badge">
-      Gateway simulado · emissão SEFAZ indisponível
+    <span class="environment-badge" [ngClass]="'environment-badge--' + (config()?.switchPosition || 'loading').toLowerCase()">
+      {{ config()?.switchPosition === 'HOMOLOGATION' ? 'Ambiente ativo · Homologação' : config()?.switchPosition === 'DISABLED' ? 'Emissão desativada' : 'Consultando ambiente...' }}
     </span>
   </header>
 
@@ -50,12 +50,13 @@
         </dl>
       </article>
     </div>
-    <p class="dashboard-footnote">A autorização permanece bloqueada até a integração real com a SEFAZ.</p>
+    <p class="dashboard-footnote">Acompanhe aqui os documentos separados por ambiente e situação.</p>
   </section>
 
   <div class="notice" role="status">
-    A autorização de NF-e permanece bloqueada. Este ambiente não gera XML fiscal válido nem se
-    comunica com a SEFAZ. Não use os dados tributários provisórios sem validação do contador.
+    A pré-validação confere localmente a assinatura e o XSD, mas não transmite a nota. Revise os
+    dados da NF-e e use <strong>Enviar para autorização</strong> para transmitir o rascunho em
+    homologação. Confirme a tributação com o contador.
   </div>
 
   <nav class="fiscal-tabs" role="tablist" aria-label="Seções do módulo fiscal">
@@ -133,14 +134,14 @@
         </thead>
         <tbody>
           <tr *ngFor="let document of filteredDocuments()">
-            <td><strong>{{ document.number ?? ('Rascunho #' + document.id) }}</strong><small *ngIf="document.number">Série {{ document.series }}</small></td>
-            <td>{{ document.recipientName || 'Consumidor não identificado' }}<small *ngIf="document.recipientDocument">{{ document.recipientDocument }}</small></td>
-            <td>{{ document.sourceSaleId ? '#' + document.sourceSaleId : '—' }}</td>
-            <td>{{ document.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }}</td>
-            <td><span class="document-status" [ngClass]="'document-status--' + document.status.toLowerCase()">{{ documentStatusLabel(document.status) }}</span></td>
-            <td>{{ document.total | currency:'BRL' }}</td>
-            <td>{{ document.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
-            <td>
+            <td data-label="Número / série"><strong>{{ document.number ?? ('Rascunho #' + document.id) }}</strong><small *ngIf="document.number">Série {{ document.series }}</small></td>
+            <td data-label="Destinatário">{{ document.recipientName || 'Consumidor não identificado' }}<small *ngIf="document.recipientDocument">{{ document.recipientDocument }}</small></td>
+            <td data-label="Venda origem">{{ document.sourceSaleId ? '#' + document.sourceSaleId : '—' }}</td>
+            <td data-label="Ambiente">{{ document.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }}</td>
+            <td data-label="Situação"><span class="document-status" [ngClass]="'document-status--' + document.status.toLowerCase()">{{ documentStatusLabel(document.status) }}</span></td>
+            <td data-label="Total">{{ document.total | currency:'BRL' }}</td>
+            <td data-label="Atualizada">{{ document.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td data-label="Ação">
               <button class="secondary-button document-open-button" type="button" (click)="openDocument(document)" [disabled]="isLoadingDocument()">
                 {{ isLoadingDocument() ? 'Abrindo...' : ((document.status === 'DRAFT' || document.status === 'REJECTED') ? 'Continuar edição' : 'Consultar') }}
               </button>
@@ -152,6 +153,43 @@
     <p class="empty-state" *ngIf="!isLoadingDocuments() && !documentsError() && !filteredDocuments().length">
       {{ documents().length ? 'Nenhum documento corresponde aos filtros.' : 'Nenhuma nota fiscal cadastrada.' }}
     </p>
+  </section>
+
+  <section class="panel receivables-panel" *ngIf="activeTab() === 'emission'">
+    <div class="section-heading">
+      <div>
+        <h2>Contas a receber de NF-e</h2>
+        <p>Registre baixas parciais e atualize o razão do cliente. Recebimentos de NF-e não movimentam o caixa.</p>
+      </div>
+      <button class="secondary-button" type="button" (click)="loadReceivables()" [disabled]="isLoadingReceivables()">Atualizar</button>
+    </div>
+    <p class="loading" *ngIf="isLoadingReceivables()">Carregando recebíveis...</p>
+    <div class="table-wrap" *ngIf="!isLoadingReceivables() && receivables().length">
+      <table>
+        <thead><tr><th>NF-e</th><th>Cliente</th><th>Total</th><th>Recebido</th><th>Saldo</th><th>Baixa</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let row of receivables()">
+            <td data-label="NF-e">#{{ row.document.number ?? row.document.id }}<small>Série {{ row.document.series }}</small></td>
+            <td data-label="Cliente">{{ row.document.recipientName || 'Cliente não informado' }}</td>
+            <td data-label="Total">{{ row.document.total | currency:'BRL' }}</td>
+            <td data-label="Recebido">{{ row.received | currency:'BRL' }}</td>
+            <td data-label="Saldo"><strong>{{ row.balance | currency:'BRL' }}</strong></td>
+            <td data-label="Baixa">
+              <div class="receipt-controls">
+                <input aria-label="Valor recebido" type="number" min="0.01" step="0.01" [max]="row.balance" [(ngModel)]="receiptAmount[row.document.id]">
+                <select aria-label="Meio de pagamento" [(ngModel)]="receiptMethodId[row.document.id]">
+                  <option [ngValue]="null">Meio de pagamento</option>
+                  <option *ngFor="let method of paymentMethods()" [ngValue]="method.id">{{ method.displayName }}</option>
+                </select>
+                <button type="button" (click)="registerReceipt(row.document.id, row.balance)" [disabled]="isProcessingReceipt() || !paymentMethods().length">Registrar baixa</button>
+                <button class="secondary-button" type="button" *ngFor="let receipt of row.receipts" (click)="reverseReceipt(receipt)" [disabled]="isProcessingReceipt()">Estornar baixa {{ receipt.amount | currency:'BRL' }}</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="empty-state" *ngIf="!isLoadingReceivables() && !receivables().length">Nenhuma NF-e a prazo com saldo pendente.</p>
   </section>
 
   <section class="panel issuer-panel" *ngIf="activeTab() === 'company'" role="tabpanel" id="panel-company" aria-labelledby="tab-company" tabindex="0">
@@ -325,19 +363,42 @@
       <ng-container *ngIf="savedDraft() as draft">
         <div class="review-topline">
           <div>
-            <span class="review-status">Rascunho salvo · sem transmissão</span>
+            <span class="review-status">{{ documentStatusLabel(draft.status) }} · {{ draft.accessKey ? 'chave de acesso gerada' : 'sem transmissão' }}</span>
             <h3>Nota #{{ draft.id }}</h3>
             <p>Série {{ draft.series }} · {{ draft.environment === 'PRODUCTION' ? 'Produção' : 'Homologação' }} · {{ draft.operationNature }}</p>
+            <p class="sefaz-response" *ngIf="draft.cStat != null || draft.xMotivo">
+              Retorno SEFAZ<span *ngIf="draft.cStat != null"> · cStat {{ draft.cStat }}</span><span *ngIf="draft.xMotivo"> · {{ draft.xMotivo }}</span>
+            </p>
+            <p class="sefaz-response" *ngIf="draft.protocol">Protocolo {{ draft.protocol }}</p>
           </div>
           <div class="review-actions">
-            <button class="secondary-button" type="button" (click)="continueEditingDraft()" [disabled]="isPreflightingDocument()">Continuar editando</button>
+            <button
+              *ngIf="draft.status === 'DRAFT' || draft.status === 'REJECTED'"
+              class="secondary-button"
+              type="button"
+              (click)="continueEditingDraft()"
+              [disabled]="isPreflightingDocument()">Continuar editando</button>
+            <button
+              *ngIf="draft.status === 'REJECTED'"
+              class="secondary-button"
+              type="button"
+              (click)="reassignRejectedNumber()"
+              [disabled]="isProcessingDocument() || isLoadingNextDocumentNumber() || nextDocumentNumber() == null">
+              Reatribuir para nº {{ nextDocumentNumber() ?? '…' }}
+            </button>
             <button
               type="button"
               (click)="authorizeDocument()"
-              [disabled]="isProcessingDocument() || isPreflightingDocument() || draft.status !== 'DRAFT' || config()?.switchPosition === 'DISABLED' || draftReviewWarnings().length > 0">
-              {{ isProcessingDocument() ? 'Processando...' : 'Autorizar NF-e' }}
+              [disabled]="isProcessingDocument() || isPreflightingDocument() || draft.status !== 'DRAFT' || config()?.switchPosition === 'DISABLED' || authorizationBlockingIssues().length > 0">
+              {{ isProcessingDocument() ? 'Enviando...' : 'Enviar para autorização' }}
             </button>
             <button type="button" class="secondary-button" (click)="queryDocument()" [disabled]="isProcessingDocument() || !draft.accessKey">Consultar</button>
+            <button
+              *ngIf="draft.accessKey && draft.status !== 'DRAFT'"
+              type="button"
+              class="secondary-button"
+              (click)="downloadDocumentXml('SENT')"
+              [disabled]="isProcessingDocument()">Baixar XML enviado</button>
             <button type="button" class="secondary-button" (click)="cancelDocument()" [disabled]="isProcessingDocument() || draft.status !== 'AUTHORIZED'">Cancelar</button>
             <button type="button" class="secondary-button" (click)="sendCorrectionLetter()" [disabled]="isProcessingDocument() || draft.status !== 'AUTHORIZED'">CC-e</button>
             <button type="button" class="secondary-button" (click)="downloadDocumentXml('AUTHORIZED')" [disabled]="draft.status !== 'AUTHORIZED'">Baixar XML</button>
@@ -348,7 +409,7 @@
           <strong>Verifique antes da emissão</strong>
           <ul><li *ngFor="let warning of draftReviewWarnings()">{{ warning }}</li></ul>
         </div>
-        <p class="review-ready" *ngIf="!draftReviewWarnings().length">Os dados cadastrados estão prontos para a etapa de emissão, quando o gateway SEFAZ estiver integrado.</p>
+        <p class="review-ready" *ngIf="!draftReviewWarnings().length">Revise os dados acima e use “Enviar para autorização” para transmitir esta NF-e ao ambiente configurado.</p>
 
         <div class="review-parties">
           <article>
@@ -397,14 +458,20 @@
           <h4>Eventos fiscais</h4>
           <div class="review-event" *ngFor="let event of documentEvents()">
             <span><strong>{{ event.eventType }}</strong> · {{ event.status }}</span>
+            <span *ngIf="event.cStat != null">cStat {{ event.cStat }}</span>
             <span *ngIf="event.protocol">Protocolo {{ event.protocol }}</span>
-            <span *ngIf="event.xMotivo">{{ event.xMotivo }}</span>
+            <span>{{ event.xMotivo || 'A resposta não trouxe um motivo textual.' }}</span>
             <small>{{ event.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
           </div>
         </section>
-        <p class="review-blocked-note">
-          A autorização continua bloqueada pelo backend enquanto o gateway estiver simulado.
-          Os campos "Consultar", "Cancelar", "CC-e" e "Baixar XML" dependem de um documento autorizado.
+        <p class="review-blocked-note" *ngIf="config()?.switchPosition === 'DISABLED'">
+          A chave fiscal está desativada. Ative HOMOLOGATION na aba Cadastro da Empresa para enviar uma NF-e de teste.
+        </p>
+        <p class="review-blocked-note" *ngIf="draft.status !== 'AUTHORIZED'">
+          Cancelamento, CC-e e XML autorizado ficam disponíveis depois que a SEFAZ autorizar o documento. O XML enviado pode ser baixado acima.
+        </p>
+        <p class="review-blocked-note" *ngIf="draft.status === 'REJECTED'">
+          Antes de reatribuir, configure o número desejado em Cadastro da Empresa → Numeração fiscal, no ambiente Homologação.
         </p>
       </ng-container>
     </section>
@@ -517,7 +584,7 @@
     <div class="section-heading">
       <div>
         <h2>Configuração</h2>
-        <p>Produção não pode ser ativada enquanto o gateway real não estiver integrado.</p>
+        <p>Selecione Homologação para testar a emissão. A produção permanece indisponível neste módulo.</p>
       </div>
     </div>
     <form class="config-form" (ngSubmit)="saveConfig()">
@@ -546,6 +613,41 @@
     </p>
   </section>
 
+  <section class="panel" *ngIf="config() as currentConfig">
+    <div class="section-heading">
+      <div><h2>Numeração fiscal</h2><p>O ajuste é auditado e não permite retroceder a sequência existente.</p></div>
+    </div>
+    <form class="config-form" (ngSubmit)="saveInitialNumber()">
+      <label>Ambiente
+        <select name="sequenceEnvironment" [(ngModel)]="sequenceForm.environment">
+          <option value="HOMOLOGATION">Homologação</option><option value="PRODUCTION">Produção</option>
+        </select>
+      </label>
+      <label>Série<input name="sequenceSeries" [ngModel]="currentConfig.series" disabled></label>
+      <label>Próximo número inicial<input name="initialNumber" type="number" min="1" max="999999999" [(ngModel)]="sequenceForm.initialNumber" required></label>
+      <label class="reason-field">Motivo<input name="sequenceReason" [(ngModel)]="sequenceForm.reason" minlength="3" required></label>
+      <button type="submit">Salvar numeração</button>
+    </form>
+  </section>
+
+  <section class="panel" *ngIf="config() as currentConfig">
+    <div class="section-heading">
+      <div><h2>Inutilizar numeração</h2><p>A SEFAZ deve aceitar a faixa; números associados a documentos ou inutilizações anteriores são recusados.</p></div>
+    </div>
+    <form class="config-form" (ngSubmit)="inutilizeNumbers()">
+      <label>Ambiente
+        <select name="inutilizationEnvironment" [(ngModel)]="inutilizationForm.environment">
+          <option value="HOMOLOGATION">Homologação</option><option value="PRODUCTION">Produção</option>
+        </select>
+      </label>
+      <label>Série<input name="inutilizationSeries" [ngModel]="currentConfig.series" disabled></label>
+      <label>Número inicial<input name="numberFrom" type="number" min="1" max="999999999" [(ngModel)]="inutilizationForm.numberFrom" required></label>
+      <label>Número final<input name="numberTo" type="number" min="1" max="999999999" [(ngModel)]="inutilizationForm.numberTo" required></label>
+      <label class="reason-field">Justificativa (mínimo 15 caracteres)<input name="inutilizationJustification" [(ngModel)]="inutilizationForm.justification" minlength="15" maxlength="255" required></label>
+      <button type="submit" [disabled]="isInutilizing()">{{ isInutilizing() ? 'Enviando...' : 'Solicitar inutilização' }}</button>
+    </form>
+  </section>
+
   <section class="panel profiles-panel">
     <div class="section-heading">
       <div>
@@ -568,12 +670,12 @@
         </thead>
         <tbody>
           <tr *ngFor="let profile of profiles()">
-            <td>{{ profile.name }}</td>
-            <td>{{ profile.csosn }}</td>
-            <td>{{ profile.pisCst }} / {{ profile.cofinsCst }}</td>
-            <td>{{ profile.validFrom }} até {{ profile.validTo || 'sem data final' }}</td>
-            <td>{{ profile.active ? 'Ativo' : 'Inativo' }}</td>
-            <td><button class="secondary-button" type="button" (click)="editProfile(profile)">Editar</button></td>
+            <td data-label="Perfil">{{ profile.name }}</td>
+            <td data-label="CSOSN">{{ profile.csosn }}</td>
+            <td data-label="PIS / COFINS">{{ profile.pisCst }} / {{ profile.cofinsCst }}</td>
+            <td data-label="Vigência">{{ profile.validFrom }} até {{ profile.validTo || 'sem data final' }}</td>
+            <td data-label="Situação">{{ profile.active ? 'Ativo' : 'Inativo' }}</td>
+            <td data-label="Ação"><button class="secondary-button" type="button" (click)="editProfile(profile)">Editar</button></td>
           </tr>
         </tbody>
       </table>

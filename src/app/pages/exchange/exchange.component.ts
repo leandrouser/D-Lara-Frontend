@@ -76,17 +76,34 @@ export class ExchangeComponent implements OnInit {
 
   stats = signal({ total: 0, totalReturned: 0, totalNewItems: 0, totalDiff: 0 });
 
-  totalReturned = computed(() =>
-    this.returnItems()
+  isPending = computed(() => this.sale()?.saleStatus === SaleStatus.PENDING);
+
+  /** Crédito da devolução, com o desconto da venda rateado (mesma conta do backend). */
+  totalReturned = computed(() => {
+    const sale = this.sale();
+    if (!sale) return 0;
+
+    const factor = sale.subtotal ? sale.total / sale.subtotal : 1;
+    const net = (gross: number) => this.round2(gross * factor);
+
+    const before = sale.items.reduce((s, i) => s + i.productPrice * i.returnedQuantity, 0);
+    const now = this.returnItems()
       .filter(r => r.selected)
-      .reduce((sum, r) => sum + (r.saleItem.productPrice ?? 0) * r.quantityToReturn, 0)
-  );
+      .reduce((s, r) => s + r.saleItem.productPrice * r.quantityToReturn, 0);
+
+    return this.round2(net(before + now) - net(before));
+  });
 
   totalNewItems = computed(() =>
-    this.newItems().reduce((sum, n) => sum + n.price * n.quantity, 0)
+    this.round2(this.newItems().reduce((sum, n) => sum + n.price * n.quantity, 0))
   );
 
-  difference = computed(() => this.totalNewItems() - this.totalReturned());
+  difference = computed(() => this.round2(this.totalNewItems() - this.totalReturned()));
+
+  /** Parte do crédito que abate o que ainda falta pagar da venda. */
+  openAbated = computed(() =>
+    Math.min(Math.max(0, -this.difference()), this.sale()?.openAmount ?? 0)
+  );
 
   selectedCount = computed(() => this.returnItems().filter(r => r.selected).length);
 
@@ -97,7 +114,7 @@ export class ExchangeComponent implements OnInit {
   canSubmit = computed(() =>
     this.canGoStep2() &&
     this.reason().trim().length > 0 &&
-    this.paymentMethodCode().length > 0
+    (this.difference() <= 0 || this.isPending() || this.paymentMethodCode().length > 0)
   );
 
   ngOnInit() {
@@ -117,16 +134,17 @@ export class ExchangeComponent implements OnInit {
 
     this.saleService.getSaleById(id).subscribe({
       next: (s) => {
-        if (s.saleStatus !== SaleStatus.PAID && s.saleStatus !== SaleStatus.PARTIALLY_EXCHANGED) {
-        this.saleError.set('Apenas vendas pagas ou parcialmente trocadas podem ser trocadas.');
-        this.loadingSale.set(false);
-        return;
-      }
+        if (s.saleStatus === SaleStatus.CANCELED || !s.stockMoved) {
+          this.saleError.set('Troca permitida apenas em vendas com pagamento, incluindo fiado.');
+          this.loadingSale.set(false);
+          return;
+        }
 
         this.sale.set(s);
+        this.setDefaultPaymentMethod();
         this.returnItems.set(
           (s.items ?? [])
-            .filter(item => item.quantity - item.returnedQuantity > 0)
+            .filter(item => !item.embroidery && item.quantity - item.returnedQuantity > 0)
             .map((item) => ({
               saleItem: item,
               selected: false,
@@ -247,7 +265,7 @@ export class ExchangeComponent implements OnInit {
       saleId: this.sale()!.id,
       returnedItems,
       newItems,
-      paymentMethodCode: this.paymentMethodCode(),
+      paymentMethodCode: this.paymentMethodCode() || null,
       reason: this.reason(),
       confirmRefund: confirmRefund,
     }).subscribe({
@@ -297,9 +315,9 @@ export class ExchangeComponent implements OnInit {
     const s = this.stats();
     this.stats.set({
       total: s.total + 1,
-      totalReturned: s.totalReturned + res.totalReturned,
-      totalNewItems: s.totalNewItems + res.totalNewItems,
-      totalDiff: s.totalDiff + res.difference,
+      totalReturned: this.round2(s.totalReturned + res.totalReturned),
+      totalNewItems: this.round2(s.totalNewItems + res.totalNewItems),
+      totalDiff: this.round2(s.totalDiff + res.difference),
     });
   }
 
@@ -325,7 +343,7 @@ export class ExchangeComponent implements OnInit {
   diffLabel(): string {
     const d = this.difference();
     if (d > 0) return 'Cliente paga';
-    if (d < 0) return 'Loja reembolsa';
+    if (d < 0) return 'Crédito do cliente';
     return 'Troca equivalente';
   }
 
@@ -342,6 +360,17 @@ export class ExchangeComponent implements OnInit {
     return 'diff-neutral';
   }
 
+  /** Venda pendente começa em "somar ao valor em aberto"; as demais, em dinheiro. */
+  private setDefaultPaymentMethod() {
+    if (this.isPending()) {
+      this.paymentMethodCode.set('');
+      return;
+    }
+    const methods = this.paymentMethods();
+    const dinheiro = methods.find(m => m.code === 'DINHEIRO');
+    this.paymentMethodCode.set(dinheiro?.code ?? methods[0]?.code ?? 'DINHEIRO');
+  }
+
   private loadPaymentMethods() {
     this.loadingPaymentMethods.set(true);
     this.paymentMethodsError.set('');
@@ -349,8 +378,7 @@ export class ExchangeComponent implements OnInit {
     this.paymentService.listActiveMethods().subscribe({
       next: (methods) => {
         this.paymentMethods.set(methods);
-        const dinheiro = methods.find(m => m.code === 'DINHEIRO');
-        this.paymentMethodCode.set(dinheiro?.code ?? methods[0]?.code ?? '');
+        this.setDefaultPaymentMethod();
         this.loadingPaymentMethods.set(false);
       },
       error: () => {
@@ -362,5 +390,9 @@ export class ExchangeComponent implements OnInit {
 
   retryLoadPaymentMethods() {
     this.loadPaymentMethods();
+  }
+
+  private round2(value: number): number {
+    return Math.round(value * 100) / 100;
   }
 }

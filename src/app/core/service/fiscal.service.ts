@@ -169,6 +169,19 @@ export interface FiscalEvent {
   createdAt: string;
 }
 
+export interface FiscalReceipt {
+  id: number;
+  documentId: number;
+  amount: number;
+  paymentMethodId: number | null;
+  paymentMethodCode: string | null;
+  receivedAt: string;
+  reversed: boolean;
+  reversedAt: string | null;
+  reversalReason: string | null;
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FiscalService {
   private api = inject(ApiService);
@@ -221,6 +234,31 @@ export class FiscalService {
     return this.api.get<{ number: number }>(`fiscal/sequence/${environment}/next-number`);
   }
 
+  setInitialNumber(request: { series: number; environment: 'HOMOLOGATION' | 'PRODUCTION'; initialNumber: number; reason: string }) {
+    return this.api.put<{ id: number; series: number; environment: string; lastNumber: number }>('fiscal/sequence', request);
+  }
+
+  getReceivables(customerId?: number) {
+    const query = customerId == null ? '' : `?customerId=${customerId}`;
+    return this.api.get<FiscalDraftDocument[]>(`fiscal/documents/receivables${query}`);
+  }
+
+  getReceipts(documentId: number) {
+    return this.api.get<FiscalReceipt[]>(`fiscal/documents/${documentId}/receipts`);
+  }
+
+  registerReceipt(documentId: number, request: { paymentMethodId: number; amount: number; receivedAt: string }) {
+    return this.api.post<FiscalReceipt>(`fiscal/documents/${documentId}/receipts`, request);
+  }
+
+  reverseReceipt(receiptId: number, reason: string) {
+    return this.api.post<FiscalReceipt>(`fiscal/documents/receipts/${receiptId}/reverse`, { reason });
+  }
+
+  inutilize(request: { series: number; environment: 'HOMOLOGATION' | 'PRODUCTION'; numberFrom: number; numberTo: number; justification: string }) {
+    return this.api.post<FiscalEvent>('fiscal/documents/inutilize', request);
+  }
+
   createDraft(request: FiscalDraftRequest) {
     return this.api.post<FiscalDraftDocument>('fiscal/documents/draft', request);
   }
@@ -235,6 +273,10 @@ export class FiscalService {
 
   authorizeDocument(id: number) {
     return this.api.post<FiscalDraftDocument>(`fiscal/documents/${id}/authorize`, {});
+  }
+
+  reassignRejectedToNextNumber(id: number, nextNumber: number) {
+    return this.api.post<FiscalDraftDocument>(`fiscal/documents/${id}/renumber?nextNumber=${nextNumber}`, {});
   }
 
   preflightDocument(id: number) {

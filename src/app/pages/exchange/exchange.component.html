@@ -29,7 +29,7 @@
         <span class="tr-kpi__icon"><mat-icon>keyboard_return</mat-icon></span>
       </div>
       <strong class="tr-kpi__value">{{ stats().totalReturned | currency:'BRL' }}</strong>
-      <span class="tr-kpi__sub">Valor estornado ao estoque</span>
+      <span class="tr-kpi__sub">Crédito gerado nas devoluções</span>
     </div>
 
     <div class="tr-kpi tr-kpi--purple">
@@ -43,11 +43,11 @@
 
     <div class="tr-kpi tr-kpi--orange">
       <div class="tr-kpi__top">
-        <span class="tr-kpi__label">Saldo no caixa</span>
+        <span class="tr-kpi__label">Diferença líquida</span>
         <span class="tr-kpi__icon"><mat-icon>account_balance_wallet</mat-icon></span>
       </div>
       <strong class="tr-kpi__value">{{ stats().totalDiff | currency:'BRL' }}</strong>
-      <span class="tr-kpi__sub">{{ stats().totalDiff >= 0 ? 'Entrada líquida' : 'Saída líquida' }}</span>
+      <span class="tr-kpi__sub">Novos itens menos devoluções</span>
     </div>
 
   </div>
@@ -105,10 +105,12 @@
           </button>
         </div>
 
-        <div *ngIf="saleError()" class="tr-alert tr-alert--warn">
-          <mat-icon>warning</mat-icon>
-          <span>{{ saleError() }}</span>
-        </div>
+        @if (saleError()) {
+          <div class="tr-alert tr-alert--warn">
+            <mat-icon>warning</mat-icon>
+            <span>{{ saleError() }}</span>
+          </div>
+        }
 
         @if (sale()) {
           <!-- Info bar da venda -->
@@ -129,9 +131,15 @@
               <span class="tr-sale-bar__label">Data</span>
               <strong>{{ formatDate(sale()!.dateSale) }}</strong>
             </div>
-            <span class="tr-pill tr-pill--paid">
-              <mat-icon>check_circle</mat-icon> Paga
-            </span>
+            @if (isPending()) {
+              <div class="tr-sale-bar__item">
+                <span class="tr-sale-bar__label">Em aberto</span>
+                <strong>{{ sale()!.openAmount | currency:'BRL' }}</strong>
+              </div>
+              <span class="tr-pill tr-pill--pending"><mat-icon>schedule</mat-icon> Pendente</span>
+            } @else {
+              <span class="tr-pill tr-pill--paid"><mat-icon>check_circle</mat-icon> Finalizada</span>
+            }
           </div>
 
           <!-- Toolbar de seleção -->
@@ -153,7 +161,7 @@
                   <tr>
                     <th class="tr-th--check"></th>
                     <th>Produto</th>
-                    <th class="tr-th--center">Qtd vendida</th>
+                    <th class="tr-th--center">Qtd disponível</th>
                     <th class="tr-th--center">Qtd a devolver</th>
                     <th class="tr-th--right">Valor unit.</th>
                     <th class="tr-th--right">Subtotal devolução</th>
@@ -197,7 +205,7 @@
               </table>
             </div>
             <div class="tr-total-bar">
-              <span>Total a estornar:</span>
+              <span>Crédito da devolução:</span>
               <strong class="tr-total-bar__value">{{ totalReturned() | currency:'BRL' }}</strong>
             </div>
           </div>
@@ -371,7 +379,7 @@
         <!-- Diff box -->
         <div class="tr-diff-box" [ngClass]="diffClass()">
           <div class="tr-diff-row">
-            <span>Valor devolvido:</span>
+            <span>Crédito da devolução:</span>
             <span>{{ totalReturned() | currency:'BRL' }}</span>
           </div>
           <div class="tr-diff-row">
@@ -381,8 +389,20 @@
           <div class="tr-diff-box__divider"></div>
           <div class="tr-diff-row tr-diff-row--total">
             <strong>{{ diffLabel() }}:</strong>
-            <strong>{{ difference() | currency:'BRL' }}</strong>
+            <strong>{{ (difference() < 0 ? -difference() : difference()) | currency:'BRL' }}</strong>
           </div>
+
+          @if (difference() < 0) {
+            @if (openAbated() > 0) {
+              <div class="tr-diff-row">
+                <span>Abate do valor em aberto:</span>
+                <span>{{ openAbated() | currency:'BRL' }}</span>
+              </div>
+            }
+            <div class="tr-diff-row">
+              <span>O restante abate o fiado; a sobra sai em dinheiro, com confirmação.</span>
+            </div>
+          }
         </div>
 
         <!-- Formulário -->
@@ -396,30 +416,35 @@
               [value]="reason()"
               (input)="reason.set($any($event.target).value)" />
           </div>
-          <div class="tr-form-group">
-            <label>Método de pagamento do acerto</label>
 
-            @if (loadingPaymentMethods()) {
-              <div class="tr-hint">
-                <mat-icon class="tr-spin">refresh</mat-icon> Carregando métodos de pagamento...
-              </div>
-            } @else if (paymentMethodsError()) {
-              <div class="tr-alert tr-alert--warn">
-                <mat-icon>warning</mat-icon>
-                <span>{{ paymentMethodsError() }}</span>
-                <button class="tr-btn-link" (click)="retryLoadPaymentMethods()">Tentar novamente</button>
-              </div>
-            } @else {
-              <select
-                class="tr-form-select"
-                [value]="paymentMethodCode()"
-                (change)="paymentMethodCode.set($any($event.target).value)">
-                @for (pm of paymentMethods(); track pm.id) {
-                  <option [value]="pm.code">{{ pm.displayName }}</option>
-                }
-              </select>
-            }
-          </div>
+          @if (difference() > 0) {
+            <div class="tr-form-group">
+              <label>Como o cliente vai pagar a diferença</label>
+
+              @if (loadingPaymentMethods()) {
+                <div class="tr-hint">
+                  <mat-icon class="tr-spin">refresh</mat-icon> Carregando métodos de pagamento...
+                </div>
+              } @else if (paymentMethodsError()) {
+                <div class="tr-alert tr-alert--warn">
+                  <mat-icon>warning</mat-icon>
+                  <span>{{ paymentMethodsError() }}</span>
+                  <button class="tr-btn-link" (click)="retryLoadPaymentMethods()">Tentar novamente</button>
+                </div>
+              } @else {
+                <select
+                  class="tr-form-select"
+                  (change)="paymentMethodCode.set($any($event.target).value)">
+                  @if (isPending()) {
+                    <option value="" [selected]="paymentMethodCode() === ''">Somar ao valor em aberto</option>
+                  }
+                  @for (pm of paymentMethods(); track pm.id) {
+                    <option [value]="pm.code" [selected]="paymentMethodCode() === pm.code">{{ pm.displayName }}</option>
+                  }
+                </select>
+              }
+            </div>
+          }
         </div>
 
         <div class="tr-panel__footer">

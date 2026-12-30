@@ -368,7 +368,7 @@ export class CustomerModal implements OnChanges, OnDestroy {
     return {
       name: '', phone: '', active: true, creditLimit: 0, document: '', stateRegistration: '',
       ieIndicator: 9, email: '', zipCode: '', street: '', streetNumber: '', complement: '',
-      district: '', city: '', cityIbgeCode: '', state: ''
+      district: '', city: 'Glória do Goitá', cityIbgeCode: '2606101', state: 'PE'
     };
   }
 }

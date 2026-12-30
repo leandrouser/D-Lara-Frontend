@@ -7,6 +7,7 @@ import { forkJoin, of } from 'rxjs';
 import { ProductResponse, ProductService } from '../../core/service/product.service';
 import { CustomerResponse, CustomerService } from '../../core/service/customer.service';
 import { SaleResponse, SaleService } from '../../core/service/sale.service';
+import { PaymentMethodResponse, PaymentService } from '../../core/service/payment.service';
 import {
   FiscalConfig,
   FiscalCertificateStatus,
@@ -19,6 +20,7 @@ import {
   FiscalService,
   FiscalIssuer,
   FiscalIssuerRequest,
+  FiscalReceipt,
   FiscalTaxProfile,
   FiscalTaxProfileRequest
 } from '../../core/service/fiscal.service';
@@ -35,6 +37,7 @@ export class Fiscal implements OnInit {
   private productService = inject(ProductService);
   private customerService = inject(CustomerService);
   private saleService = inject(SaleService);
+  private paymentService = inject(PaymentService);
   activeTab = signal<'company' | 'emission'>('emission');
 
   config = signal<FiscalConfig | null>(null);
@@ -62,6 +65,16 @@ export class Fiscal implements OnInit {
   documentStatusFilter = signal('ALL');
   documentEnvironmentFilter = signal('ALL');
   isSearching = signal(false);
+  isLoadingReceivables = signal(false);
+  isProcessingReceipt = signal(false);
+  isInutilizing = signal(false);
+  paymentMethods = signal<PaymentMethodResponse[]>([]);
+  receivables = signal<Array<{ document: FiscalDraftDocument; receipts: FiscalReceipt[]; received: number; balance: number }>>([]);
+  receiptAmount: Record<number, number> = {};
+  receiptMethodId: Record<number, number | null> = {};
+  receiptFormDate = new Date().toISOString().slice(0, 10);
+  sequenceForm = { environment: 'HOMOLOGATION' as 'HOMOLOGATION' | 'PRODUCTION', initialNumber: 1, reason: '' };
+  inutilizationForm = { environment: 'HOMOLOGATION' as 'HOMOLOGATION' | 'PRODUCTION', numberFrom: 1, numberTo: 1, justification: '' };
   productSearch = signal('');
   productResults = signal<ProductResponse[]>([]);
   customerSearch = signal('');
@@ -88,10 +101,14 @@ export class Fiscal implements OnInit {
     }
     const sourceSaleId = this.savedDraft()?.sourceSaleId;
     if (sourceSaleId != null) {
-      warnings.push(`Confira se a venda do PDV #${sourceSaleId} foi cancelada para evitar movimentação duplicada de estoque.`);
+      warnings.push(`Venda do PDV #${sourceSaleId} vinculada. Em homologação, a autorização não gera venda nem movimenta estoque.`);
     }
     return warnings;
   });
+  authorizationBlockingIssues = computed(() => [
+    ...this.draftFiscalIssues(),
+    ...this.draftReviewWarnings().filter(warning => !warning.startsWith('Venda do PDV #'))
+  ]);
   filteredDocuments = computed(() => {
     const query = this.documentSearch().trim().toLocaleLowerCase('pt-BR');
     return this.documents().filter(document => {
@@ -125,6 +142,10 @@ export class Fiscal implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.paymentService.listActiveMethods(['A_PRAZO', 'FIADO']).subscribe({
+      next: methods => this.paymentMethods.set(methods),
+      error: () => this.paymentMethods.set([])
+    });
   }
 
   selectTab(tab: 'company' | 'emission'): void {
@@ -132,6 +153,7 @@ export class Fiscal implements OnInit {
   }
 
   load(): void {
+    this.loadReceivables();
     this.loadDocuments();
     this.loadCertificateStatus();
     this.isLoading.set(true);
@@ -220,6 +242,124 @@ export class Fiscal implements OnInit {
     });
   }
 
+  loadReceivables(): void {
+    this.isLoadingReceivables.set(true);
+    this.fiscalService.getReceivables().subscribe({
+      next: documents => {
+        if (!documents.length) {
+          this.receivables.set([]);
+          this.isLoadingReceivables.set(false);
+          return;
+        }
+        forkJoin(documents.map(document => this.fiscalService.getReceipts(document.id))).subscribe({
+          next: receiptLists => {
+            this.receivables.set(documents.map((document, index) => {
+              const receipts = receiptLists[index];
+              const received = receipts.filter(receipt => !receipt.reversed).reduce((sum, receipt) => sum + receipt.amount, 0);
+              return { document, receipts, received, balance: Math.max(0, document.total - received) };
+            }));
+            this.isLoadingReceivables.set(false);
+          },
+          error: (error: HttpErrorResponse) => {
+            this.errorMessage.set(this.getErrorMessage(error));
+            this.isLoadingReceivables.set(false);
+          }
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isLoadingReceivables.set(false);
+      }
+    });
+  }
+
+  registerReceipt(documentId: number, balance: number): void {
+    const paymentMethodId = this.receiptMethodId[documentId];
+    const amount = Number(this.receiptAmount[documentId]);
+    if (!paymentMethodId || !Number.isFinite(amount) || amount <= 0 || amount > balance) {
+      this.errorMessage.set('Informe um meio de pagamento e um valor válido, até o saldo da nota.');
+      return;
+    }
+    this.isProcessingReceipt.set(true);
+    this.fiscalService.registerReceipt(documentId, { paymentMethodId, amount, receivedAt: this.receiptFormDate }).subscribe({
+      next: () => {
+        this.successMessage.set('Baixa da NF-e registrada no razão do cliente. O caixa não foi movimentado.');
+        this.receiptAmount[documentId] = 0;
+        this.loadReceivables();
+        this.isProcessingReceipt.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isProcessingReceipt.set(false);
+      }
+    });
+  }
+
+  reverseReceipt(receipt: FiscalReceipt): void {
+    const reason = window.prompt('Informe o motivo do estorno (3 a 200 caracteres):');
+    if (reason === null) return;
+    if (reason.trim().length < 3 || reason.trim().length > 200) {
+      this.errorMessage.set('O motivo do estorno deve conter entre 3 e 200 caracteres.');
+      return;
+    }
+    this.isProcessingReceipt.set(true);
+    this.fiscalService.reverseReceipt(receipt.id, reason.trim()).subscribe({
+      next: () => {
+        this.successMessage.set('Estorno da baixa registrado no razão do cliente. O caixa não foi movimentado.');
+        this.loadReceivables();
+        this.isProcessingReceipt.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isProcessingReceipt.set(false);
+      }
+    });
+  }
+
+  saveInitialNumber(): void {
+    if (!this.sequenceForm.reason.trim()) {
+      this.errorMessage.set('Informe o motivo do ajuste da numeração.');
+      return;
+    }
+    this.fiscalService.setInitialNumber({
+      ...this.sequenceForm,
+      series: this.config()?.series ?? 1,
+      reason: this.sequenceForm.reason.trim()
+    }).subscribe({
+      next: () => {
+        this.sequenceForm.reason = '';
+        this.successMessage.set('Numeração inicial salva.');
+        this.loadNextDocumentNumber(this.sequenceForm.environment);
+      },
+      error: (error: HttpErrorResponse) => this.errorMessage.set(this.getErrorMessage(error))
+    });
+  }
+
+  inutilizeNumbers(): void {
+    if (this.inutilizationForm.justification.trim().length < 15) {
+      this.errorMessage.set('A justificativa de inutilização deve possuir pelo menos 15 caracteres.');
+      return;
+    }
+    if (!window.confirm(`Confirmar inutilização da faixa ${this.inutilizationForm.numberFrom} a ${this.inutilizationForm.numberTo}?`)) return;
+    this.isInutilizing.set(true);
+    this.fiscalService.inutilize({
+      ...this.inutilizationForm,
+      series: this.config()?.series ?? 1,
+      justification: this.inutilizationForm.justification.trim()
+    }).subscribe({
+      next: event => {
+        this.documentEvents.update(events => [event, ...events]);
+        this.successMessage.set(`Solicitação de inutilização registrada: ${event.status}${event.xMotivo ? ' · ' + event.xMotivo : ''}.`);
+        this.inutilizationForm.justification = '';
+        this.isInutilizing.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isInutilizing.set(false);
+      }
+    });
+  }
+
   private loadNextDocumentNumber(environment: 'HOMOLOGATION' | 'PRODUCTION'): void {
     this.isLoadingNextDocumentNumber.set(true);
     this.fiscalService.getNextDocumentNumber(environment).subscribe({
@@ -274,10 +414,8 @@ export class Fiscal implements OnInit {
               additionalInfo: details.additionalInfo ?? ''
             };
             this.savedDraft.set(details);
-            this.isReviewingDraft.set(!['DRAFT', 'REJECTED'].includes(details.status));
-            if (!details.number) {
-              this.loadNextDocumentNumber(details.environment === 'PRODUCTION' ? 'PRODUCTION' : 'HOMOLOGATION');
-            }
+            this.isReviewingDraft.set(true);
+            this.loadNextDocumentNumber(details.environment === 'PRODUCTION' ? 'PRODUCTION' : 'HOMOLOGATION');
             this.loadDocumentEvents(details.id);
             this.successMessage.set(`Rascunho #${details.id} carregado para edição.`);
             this.isLoadingDocument.set(false);
@@ -305,7 +443,7 @@ export class Fiscal implements OnInit {
   authorizeDocument(): void {
     const draft = this.savedDraft();
     if (!draft) return;
-    if (this.draftReviewWarnings().length) {
+    if (this.authorizationBlockingIssues().length) {
       this.errorMessage.set('Corrija os dados fiscais destacados antes da autorização.');
       return;
     }
@@ -320,9 +458,38 @@ export class Fiscal implements OnInit {
         this.savedDraft.set(document);
         this.successMessage.set(document.status === 'AUTHORIZED'
           ? 'NF-e autorizada pela SEFAZ.'
-          : 'A emissão não foi autorizada. Consulte o motivo retornado.');
+          : `A emissão não foi autorizada.${document.cStat != null ? ` cStat ${document.cStat}.` : ''}${document.xMotivo ? ` ${document.xMotivo}` : ' A resposta não trouxe um motivo.'}`);
         this.loadDocumentEvents(document.id);
         this.load();
+        this.isProcessingDocument.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isProcessingDocument.set(false);
+      }
+    });
+  }
+
+  reassignRejectedNumber(): void {
+    const draft = this.savedDraft();
+    const nextNumber = this.nextDocumentNumber();
+    if (!draft || draft.status !== 'REJECTED') return;
+    if (nextNumber == null) {
+      this.errorMessage.set('Não foi possível carregar o próximo número da sequência. Atualize a nota e tente novamente.');
+      return;
+    }
+    if (!window.confirm(`A nota rejeitada passará a usar o próximo número da sequência: ${nextNumber}. O número atual será mantido no histórico. Continuar?`)) return;
+
+    this.isProcessingDocument.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.fiscalService.reassignRejectedToNextNumber(draft.id, nextNumber).subscribe({
+      next: document => {
+        this.savedDraft.set(document);
+        this.successMessage.set(`Nota renumerada para ${document.number}. Revise os dados e valide antes de enviar novamente.`);
+        this.loadDocumentEvents(document.id);
+        this.loadNextDocumentNumber(document.environment === 'PRODUCTION' ? 'PRODUCTION' : 'HOMOLOGATION');
+        this.loadDocuments();
         this.isProcessingDocument.set(false);
       },
       error: (error: HttpErrorResponse) => {

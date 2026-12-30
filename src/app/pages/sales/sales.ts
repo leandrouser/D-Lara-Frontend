@@ -155,8 +155,8 @@ export class Sales implements OnInit, OnDestroy {
       const isCurrentWeek = saleDate >= startOfWeek;
 
       acc.totalSales++;
-      if (sale.saleStatus === 'PAID') {
-        acc.paidSales++;
+      if (['PAID', 'EXCHANGED', 'PARTIALLY_EXCHANGED'].includes(sale.saleStatus)) {
+        if (sale.saleStatus === 'PAID') acc.paidSales++;
         acc.totalAmount += sale.total;
 
         if (isCurrentMonth) {
@@ -174,7 +174,7 @@ export class Sales implements OnInit, OnDestroy {
         if (isToday) { acc.todaySales++; acc.todayAmount += sale.total; }
       } else if (sale.saleStatus === 'PENDING') {
         acc.pendingSales++;
-        acc.pendingAmount += sale.total;
+        acc.pendingAmount += sale.openAmount;
       } else if (sale.saleStatus === 'CANCELED') {
         acc.cancelledSales++;
       }
@@ -245,7 +245,9 @@ export class Sales implements OnInit, OnDestroy {
   const icons: Record<string, string> = {
     'PAID': 'check_circle',
     'PENDING': 'schedule',
-    'CANCELED': 'cancel'
+    'CANCELED': 'cancel',
+    'EXCHANGED': 'swap_horiz',
+    'PARTIALLY_EXCHANGED': 'swap_horiz',
   };
   return icons[status] || 'help_outline';
   }
@@ -254,7 +256,9 @@ export class Sales implements OnInit, OnDestroy {
   const texts: Record<string, string> = {
     'PAID': 'Paga',
     'PENDING': 'Pendente',
-    'CANCELED': 'Cancelada'
+    'CANCELED': 'Cancelada',
+    'EXCHANGED': 'Trocada',
+    'PARTIALLY_EXCHANGED': 'Troca parcial',
   };
   return texts[status] || status;
   }

@@ -562,3 +562,130 @@ button {
 }
 
 .spin { animation: spin 1s linear infinite; }
+
+:host-context(.dark-theme) {
+  .modal-content {
+    background: var(--app-surface) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+  }
+
+  .modal-body,
+  .modal-footer {
+    background: var(--app-surface) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+  }
+
+  .modal-header.opening {
+    background: var(--app-info-soft) !important;
+    border-color: var(--app-info-border) !important;
+
+    h2, .subtitle { color: var(--app-info) !important; }
+    .icon-wrapper { background: var(--app-info-border) !important; }
+  }
+
+  .modal-header.closing {
+    background: var(--app-warning-soft) !important;
+    border-color: var(--app-warning-border) !important;
+
+    h2, .subtitle { color: var(--app-warning) !important; }
+    .icon-wrapper { background: var(--app-warning-border) !important; }
+  }
+
+  .info-message {
+    background: var(--app-info-soft) !important;
+    border-color: var(--app-info-border) !important;
+    p { color: var(--app-info) !important; }
+    .info-icon { color: var(--app-info) !important; }
+  }
+
+  .instruction-message {
+    background: var(--app-surface-raised) !important;
+    border-color: var(--app-border) !important;
+    p { color: var(--app-text) !important; }
+    mat-icon { color: var(--app-text-muted) !important; }
+  }
+
+  .form-group label,
+  .payment-field label,
+  .session-info .info-item,
+  .summary-label,
+  .method-name {
+    color: var(--app-text) !important;
+  }
+
+  .input-wrapper input {
+    background: var(--app-input-background) !important;
+    border-color: var(--app-input-border) !important;
+    color: var(--app-input-text) !important;
+    caret-color: var(--app-focus);
+
+    &::placeholder { color: var(--app-placeholder) !important; }
+  }
+
+  .input-wrapper .currency,
+  .session-info .info-item mat-icon,
+  .summary-label mat-icon,
+  .result-date {
+    color: var(--app-text-muted) !important;
+  }
+
+  .session-info,
+  .payment-field,
+  .reconciliation-table,
+  .total-summary {
+    background: var(--app-surface-raised) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+  }
+
+  .payment-field:focus-within { background: var(--app-surface-hover) !important; }
+
+  .reconciliation-table .table-header,
+  .table-subrow {
+    background: var(--app-surface) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text-muted) !important;
+  }
+
+  .reconciliation-table .table-row {
+    border-color: var(--app-border) !important;
+    &.has-diff { background: var(--app-warning-soft) !important; }
+    .value-system { color: var(--app-text-muted) !important; }
+    .value-reported { color: var(--app-success) !important; }
+    .value-diff.positive { color: var(--app-success) !important; }
+    .value-diff.negative { color: var(--app-danger) !important; }
+  }
+
+  .sales-summary-card {
+    background: var(--app-success-soft) !important;
+    border-color: var(--app-success-border) !important;
+    color: var(--app-text) !important;
+
+    .sales-summary-header { color: var(--app-success) !important; }
+    .summary-row.divider { border-color: var(--app-success-border) !important; }
+    .summary-label, .summary-value.neutral { color: var(--app-text) !important; }
+    .summary-value.positive { color: var(--app-success) !important; }
+    .summary-value.warning { color: var(--app-warning) !important; }
+  }
+
+  .discrepancy-note {
+    background: var(--app-warning-soft) !important;
+    border-color: var(--app-warning-border) !important;
+    mat-icon, p { color: var(--app-warning) !important; }
+  }
+
+  .empty-methods {
+    background: var(--app-warning-soft) !important;
+    border-color: var(--app-warning-border) !important;
+    color: var(--app-warning) !important;
+  }
+
+  .btn-outline {
+    background: var(--app-surface-hover) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+    &:hover:not(:disabled) { background: var(--app-surface-raised) !important; }
+  }
+}

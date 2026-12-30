@@ -18,9 +18,30 @@ html {
   --app-primary-hover: #1d4ed8;
   --app-text: #111827;
   --app-text-muted: #64748b;
+  --app-text-subtle: #94a3b8;
   --app-border: #e2e8f0;
   --app-surface: #ffffff;
+  --app-surface-raised: #f1f5f9;
+  --app-surface-hover: #f8fafc;
   --app-background: #f8fafc;
+  --app-input-background: var(--app-surface);
+  --app-input-text: var(--app-text);
+  --app-input-border: var(--app-border);
+  --app-placeholder: var(--app-text-subtle);
+  --app-focus: #2563eb;
+  --app-overlay: rgb(15 23 42 / 55%);
+  --app-success: #15803d;
+  --app-success-soft: #dcfce7;
+  --app-success-border: #86efac;
+  --app-warning: #b45309;
+  --app-warning-soft: #fef3c7;
+  --app-warning-border: #fcd34d;
+  --app-danger: #b91c1c;
+  --app-danger-soft: #fee2e2;
+  --app-danger-border: #fca5a5;
+  --app-info: #1d4ed8;
+  --app-info-soft: #dbeafe;
+  --app-info-border: #93c5fd;
   --app-radius: 0.75rem;
   --app-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 4px 12px rgb(15 23 42 / 4%);
   --app-card-background: #f8fafc;
@@ -47,9 +68,30 @@ html.dark-theme {
   --app-primary-hover: #93c5fd;
   --app-text: #e4e4e7;
   --app-text-muted: #a1a1aa;
+  --app-text-subtle: #71717a;
   --app-border: #3f3f46;
   --app-surface: #18181b;
+  --app-surface-raised: #202024;
+  --app-surface-hover: #27272a;
   --app-background: #09090b;
+  --app-input-background: var(--app-background);
+  --app-input-text: var(--app-text);
+  --app-input-border: var(--app-border);
+  --app-placeholder: var(--app-text-muted);
+  --app-focus: #818cf8;
+  --app-overlay: rgb(0 0 0 / 68%);
+  --app-success: #86efac;
+  --app-success-soft: #143324;
+  --app-success-border: #245c3c;
+  --app-warning: #fde68a;
+  --app-warning-soft: #3b321e;
+  --app-warning-border: #854d0e;
+  --app-danger: #fca5a5;
+  --app-danger-soft: #3b2023;
+  --app-danger-border: #71343a;
+  --app-info: #bfdbfe;
+  --app-info-soft: #172554;
+  --app-info-border: #1e40af;
   --app-shadow: 0 1px 2px rgb(0 0 0 / 28%), 0 8px 24px rgb(0 0 0 / 20%);
   --app-card-background: #18181b;
   --app-card-border: #303036;
@@ -106,7 +148,15 @@ html.dark-theme[data-theme-palette='dlara'] {
   --app-text-muted: #b9aaa6;
   --app-border: #493a39;
   --app-surface: #211b1b;
+  --app-surface-raised: #2b2222;
+  --app-surface-hover: #362929;
   --app-background: #151111;
+  --app-input-background: #191414;
+  --app-input-text: var(--app-text);
+  --app-input-border: var(--app-border);
+  --app-placeholder: var(--app-text-muted);
+  --app-focus: #e4a6a1;
+  --app-overlay: rgb(0 0 0 / 72%);
   --app-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 22%);
   --app-card-background: #211b1b;
   --app-card-border: #403332;
@@ -141,7 +191,7 @@ html.dark-theme :is(input, select, textarea):not([type="checkbox"]):not([type="r
 }
 
 html.dark-theme :is(input, textarea)::placeholder {
-  color: #71717a;
+  color: var(--app-placeholder);
 }
 
 html.dark-theme :is(th, td) {
@@ -2243,4 +2293,203 @@ html[data-theme-palette='dlara'] .users-container .page-header button[mat-raised
 html[data-theme-palette='dlara'] .users-container .modal-footer button[mat-raised-button]:hover:not(:disabled) {
   background: var(--app-primary-hover) !important;
   border-color: var(--app-primary-hover) !important;
+}
+
+/* Shared dark treatment for custom modal shells used across feature pages. */
+html.dark-theme :is(.layout, .cdk-overlay-container) :is(.modal-content, .modal-container, .modal) {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme :is(.layout, .cdk-overlay-container) :is(
+  .modal-content, .modal-container, .modal
+) :is(.modal-body, .modal-form, .modal-footer, .modal-section, .customer-fiscal-section) {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme :is(.layout, .cdk-overlay-container) :is(
+  .modal-content, .modal-container, .modal
+) :is(h1, h2, h3, h4, p, label, small, span, strong, b, td, th, li, legend, dt, dd):not(button):not(button *):not([class*='status']):not([class*='badge']):not([class*='tag']):not([class*='error']):not([class*='success']):not([class*='warning']):not([class*='danger']) {
+  color: var(--app-text) !important;
+}
+
+html.dark-theme :is(.layout, .cdk-overlay-container) :is(
+  .modal-content, .modal-container, .modal
+) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background: var(--app-input-background) !important;
+  border-color: var(--app-input-border) !important;
+  color: var(--app-input-text) !important;
+  caret-color: var(--app-focus) !important;
+}
+
+html.dark-theme :is(.layout, .cdk-overlay-container) :is(
+  .modal-content, .modal-container, .modal
+) :is(input, textarea)::placeholder {
+  color: var(--app-placeholder) !important;
+  opacity: 1;
+}
+
+/* Customer management used the shared layout but had no page-level dark palette. */
+html.dark-theme .layout.customer-page {
+  background: var(--app-background) !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .customer-page .header h1,
+html.dark-theme .customer-page .cards .info strong,
+html.dark-theme .customer-page .sales-table tbody td {
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .customer-page .header .subtitle,
+html.dark-theme .customer-page .cards .info span,
+html.dark-theme .customer-page .cards .info small,
+html.dark-theme .customer-page .search-info,
+html.dark-theme .customer-page .page-info,
+html.dark-theme .customer-page .client-id {
+  color: var(--app-text-muted) !important;
+}
+
+html.dark-theme .customer-page :is(.cards .card, .filter-box, .search-loading,
+  .search-info, .table-container, .pagination) {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+}
+
+html.dark-theme .customer-page .search-box,
+html.dark-theme .customer-page .search-box .input-box {
+  background: var(--app-input-background) !important;
+  border-color: var(--app-input-border) !important;
+}
+
+html.dark-theme .customer-page .search-box input {
+  background: transparent !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .customer-page .search-box input::placeholder {
+  color: var(--app-placeholder) !important;
+}
+
+html.dark-theme .customer-page .filter-buttons button:not(.active),
+html.dark-theme .customer-page .pagination .page-buttons button:not(.active),
+html.dark-theme .customer-page .mini-btn {
+  background: var(--app-surface-raised) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .customer-page .filter-buttons button.active,
+html.dark-theme .customer-page .pagination .page-buttons button.active {
+  color: #fff !important;
+}
+
+html.dark-theme .customer-page .sales-table thead th {
+  background: var(--app-surface-raised) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text-muted) !important;
+}
+
+html.dark-theme .customer-page .sales-table tbody tr,
+html.dark-theme .customer-page .sales-table tbody tr.inactive {
+  background: var(--app-surface) !important;
+}
+
+html.dark-theme .customer-page .sales-table tbody tr:hover td {
+  background: var(--app-surface-hover) !important;
+}
+
+html.dark-theme .customer-page .sales-table .status-tag.active {
+  background: var(--app-success-soft) !important;
+  color: var(--app-success) !important;
+}
+
+html.dark-theme .customer-page .sales-table .status-tag.inactive {
+  background: var(--app-danger-soft) !important;
+  color: var(--app-danger) !important;
+}
+
+html.dark-theme .customer-page .error-state {
+  background: var(--app-danger-soft) !important;
+  border-color: var(--app-danger-border) !important;
+}
+
+/* Login has no app layout wrapper, so theme its card and Material fields directly. */
+html.dark-theme .login-container .login-card {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .login-container .login-card :is(.card-header p, .footer-text, .welcome) {
+  color: var(--app-text-muted) !important;
+}
+
+html.dark-theme .login-container .login-card .brand {
+  color: var(--app-text) !important;
+}
+
+html.dark-theme .login-container .mat-mdc-form-field {
+  --mdc-outlined-text-field-input-text-color: var(--app-text);
+  --mdc-outlined-text-field-label-text-color: var(--app-text-muted);
+  --mdc-outlined-text-field-outline-color: var(--app-border);
+  --mdc-outlined-text-field-hover-outline-color: var(--app-text-muted);
+}
+
+/* Shared theme utilities: tokens inherit from html.dark-theme across every route. */
+.app-theme-page {
+  background: var(--app-background) !important;
+  color: var(--app-text) !important;
+}
+
+.app-theme-surface {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+.app-theme-card {
+  background: var(--app-card-background) !important;
+  border-color: var(--app-card-border) !important;
+  color: var(--app-text) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+.app-theme-muted { color: var(--app-text-muted) !important; }
+.app-theme-border { border-color: var(--app-border) !important; }
+
+.app-theme-control {
+  background: var(--app-input-background) !important;
+  border-color: var(--app-input-border) !important;
+  color: var(--app-input-text) !important;
+  caret-color: var(--app-focus) !important;
+}
+
+/* Standard form controls share one palette across pages and modal components. */
+html :is(.layout, .cdk-overlay-container, .pdv-wrap, .login-container)
+  :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background: var(--app-input-background) !important;
+  border-color: var(--app-input-border) !important;
+  color: var(--app-input-text) !important;
+  caret-color: var(--app-focus) !important;
+}
+
+html :is(.layout, .cdk-overlay-container, .pdv-wrap, .login-container)
+  :is(input, textarea)::placeholder {
+  color: var(--app-placeholder) !important;
+  opacity: 1;
+}
+
+html :is(.layout, .cdk-overlay-container, .pdv-wrap, .login-container)
+  :is(input, select, textarea):focus {
+  border-color: var(--app-focus) !important;
+}
+
+html :is(.layout, .cdk-overlay-container, .pdv-wrap, .login-container)
+  :is(input, select, textarea):disabled {
+  background: var(--app-surface-raised) !important;
+  color: var(--app-text-muted) !important;
 }

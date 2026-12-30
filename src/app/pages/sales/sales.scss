@@ -549,9 +549,7 @@
   }
 }
 
-// ── Dark mode ──
 :host-context(.dark-theme) {
-  // Backgrounds
   .sh-wrap { background: #0f172a; }
 
   .sh-kpi,
@@ -625,3 +623,6 @@
     color: #ffffff;
   }
 }
+
+.sh-pill--exchanged,
+.sh-pill--partially_exchanged { background: #ede9fe; color: #6d28d9; }

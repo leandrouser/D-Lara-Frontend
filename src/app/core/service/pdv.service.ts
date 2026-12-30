@@ -1,7 +1,4 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal, computed, effect } from '@angular/core';
-import { environment } from '../../../environments/environments';
-import { Observable } from 'rxjs';
+import { Injectable, signal, computed, effect } from '@angular/core';
 import { CustomerResponse } from './customer.service';
 
 export interface CartProduct {
@@ -27,7 +24,6 @@ export interface PdvState {
   selectedCustomer: CustomerResponse | null;
   discountType: 'value' | 'percent';
   discountInput: number;
-  activeSaleId: number | null;
   isCopiedSale: boolean;
 }
 
@@ -38,22 +34,17 @@ const emptyState = (): PdvState => ({
   selectedCustomer: null,
   discountType: 'value',
   discountInput: 0,
-  activeSaleId: null,
   isCopiedSale: false,
 });
 
 @Injectable({ providedIn: 'root' })
 export class PdvService {
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/payments`;
-
   readonly state = signal<PdvState>(this.loadState());
 
   readonly cart         = computed(() => this.state().cart);
   readonly selectedCustomer = computed(() => this.state().selectedCustomer);
   readonly discountType = computed(() => this.state().discountType);
   readonly discountInput = computed(() => this.state().discountInput);
-  readonly activeSaleId = computed(() => this.state().activeSaleId);
   readonly isCopiedSale = computed(() => this.state().isCopiedSale);
 
   constructor() {
@@ -84,9 +75,5 @@ export class PdvService {
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
-  }
-
-  processMultiPayment(requestBody: any): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/processar`, requestBody);
   }
 }

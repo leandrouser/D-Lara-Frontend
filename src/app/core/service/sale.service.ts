@@ -24,7 +24,8 @@ export enum SaleStatus {
   PENDING = 'PENDING',
   PAID = 'PAID',
   CANCELED = 'CANCELED',
-  PARTIALLY_EXCHANGED = "PARTIALLY_EXCHANGED"
+  EXCHANGED = 'EXCHANGED',
+  PARTIALLY_EXCHANGED = 'PARTIALLY_EXCHANGED'
 }
 
 export interface SaleItemRequest {
@@ -49,6 +50,7 @@ export interface SaleItemResponse {
   category?: CategoryEnum;
   productName: string;
   productBarcode: string;
+  embroidery: unknown | null;
 }
 
 export interface SaleRequest {
@@ -90,6 +92,8 @@ export interface SaleResponse {
   total: number;
   dateSale: string;
   items: SaleItemResponse[];
+  openAmount: number;
+  stockMoved: boolean;
 
 }
 

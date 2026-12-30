@@ -163,7 +163,7 @@
                       <mat-icon>visibility</mat-icon>
                       Detalhes
                     </button>
-                    @if (isAdmin() && sale.saleStatus !== 'CANCELED') {
+                    @if (isAdmin() && (sale.saleStatus === 'PAID' || sale.saleStatus === 'PENDING')) {
                       <button
                         class="sh-btn sh-btn--cancel"
                         (click)="cancelSale(sale, $event)"

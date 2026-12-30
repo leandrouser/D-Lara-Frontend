@@ -5,7 +5,7 @@
 
 <!-- Layout com sidebar apenas fora do login -->
 <ng-container *ngIf="!isLoginPage()">
-  <div class="layout" [class.sidebar-collapsed]="sidebarCollapsed()">
+  <div class="layout app-theme-page" [class.sidebar-collapsed]="sidebarCollapsed()">
 
     <button class="mobile-menu-btn" type="button"
       [attr.aria-label]="sidebarOpen() ? 'Fechar menu' : 'Abrir menu'" (click)="toggleMobileSidebar()">
